@@ -1,0 +1,9 @@
+torch
+transformers
+langchain
+langchain-chroma
+langchain-huggingface
+chromadb
+pymupdf
+requests
+python-dotenv

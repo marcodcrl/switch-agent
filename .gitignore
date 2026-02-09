@@ -1,0 +1,6 @@
+venv/
+__pycache__/
+chroma_db_new/
+chroma_db_test/
+transformers/
+.env

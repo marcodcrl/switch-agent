@@ -1,0 +1,20 @@
+{
+  "0": {
+    "description": "utente atipico (outlier), profilo unico, caratteristiche difficili da generalizzare."
+  },
+  "1": {
+    "description": "utenti adulti, senza diete particolari, con consumo medio di latticini e verdura, disposti a cambiare le proprie abitudini alimentari, basso consumo di ultra-processed, moderata attenzione al cibo locale."
+  },
+  "2": {
+    "description": "utenti adulti o giovani adulti, con alto consumo di frutta e verdura, evitano carne rossa, seguono spesso abitudini alimentari sane, moderata attenzione al cibo locale, interessati alla sostenibilità."
+  },
+  "3": {
+    "description": "utenti con consumo frequente di prodotti ultra-processed o pasti pronti, possibile presenza di diete specifiche per motivi di salute, disponibilità limitata a cambiare, attenzione variabile al cibo locale."
+  },
+  "4": {
+    "description": "utenti molto attenti alla sostenibilità e ai prodotti locali, alto consumo di verdura e legumi, basso consumo di carne e latticini, disponibili a cambiare abitudini alimentari."
+  },
+  "5": {
+    "description": "utenti con abitudini alimentari equilibrate, né estremamente salutiste né molto basate su ultra-processed, moderata attenzione al cibo locale e alla sostenibilità, disponibili a modificare alcune abitudini."
+  }
+}
