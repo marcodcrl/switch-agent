@@ -124,8 +124,17 @@ class UserContextEnricher:
         # Carica profili cluster se disponibili
         self.cluster_profiles = {}
         if cluster_profiles_path and Path(cluster_profiles_path).exists():
-            with open(cluster_profiles_path, 'r') as f:
-                self.cluster_profiles = json.load(f)
+            # If it ends with txt then convert it to json
+            if cluster_profiles_path.endswith('.txt'):
+                # read the txt file and convert it to json
+                with open(cluster_profiles_path, 'r') as f:
+                    text = f.read()
+                text = text.strip()
+                text = text.replace("```json", "").replace("```", "")
+                self.cluster_profiles = json.loads(text)
+            else:
+                with open(cluster_profiles_path, 'r') as f:
+                    self.cluster_profiles = json.load(f)
         
         # Carica imputer e scaler se disponibili
         self.imputer = joblib.load(imputer_path) if imputer_path and Path(imputer_path).exists() else None
@@ -156,7 +165,7 @@ class UserContextEnricher:
             "rf_model_path": os.path.join(artifacts_path, "rf_model.pkl"),
             "rf_features_path": os.path.join(artifacts_path, "rf_features.pkl"),
             "kmeans_model_path": os.path.join(artifacts_path, "kmeans_model.pkl"),
-            "cluster_profiles_path": os.path.join(artifacts_path, "cluster_profiles.json"),
+            "cluster_profiles_path": os.path.join(artifacts_path, "llm_report.txt"),
             "imputer_path": os.path.join(artifacts_path, "imputer.pkl"),
             "scaler_path": os.path.join(artifacts_path, "scaler.pkl")
         }

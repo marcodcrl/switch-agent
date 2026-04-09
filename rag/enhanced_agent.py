@@ -41,7 +41,7 @@ class EnhancedRAGAgent:
                         rf_model_path="models/rf_model.pkl",
                         rf_features_path="models/rf_features.pkl",
                         kmeans_model_path="models/kmeans_model.pkl",
-                        cluster_profiles_path="models/cluster_profiles.json"
+                        cluster_profiles_path="models/llm_report.txt"
                     )
                 print("✅ ML context enricher loaded successfully")
             except Exception as e:
