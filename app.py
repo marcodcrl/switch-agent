@@ -4,7 +4,7 @@ import os
 
 # Configura il path del tuo agente
 sys.path.append("/Users/mdecarlo/Documents/CMCC/Projects/SWITCH/switch_agent/")
-
+sys.path.append("/Users/sdanhash/Desktop/switch-agent/")
 from llm.llm_loader import LocalLLM
 from rag.agent import RAGAgent
 
