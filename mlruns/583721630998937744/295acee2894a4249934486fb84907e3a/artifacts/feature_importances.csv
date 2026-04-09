@@ -1,0 +1,68 @@
+feature,importance_mean,importance_std
+What mainly guides your food choices? (max 2 answers)_OPTION_Health benefits,0.29578313253012056,0.027599304069771815
+Do you follow a specific diet? (you can select more than one option) _OPTION_No specific diet,0.08042168674698799,0.007625896928416942
+"Do you follow a specific diet? (you can select more than one option) _OPTION_Flexitarian (little meat, mostly vegetables)",0.0734939759036145,0.009916914236839946
+What mainly guides your food choices? (max 2 answers)_OPTION_Environmental impact (e.g. impact food production on climate and environment ),0.011746987951807276,0.002841560581944773
+What mainly guides your food choices? (max 2 answers)_OPTION_Taste,0.006325301204819311,0.002841560581944753
+Gender_OPTION_Male,0.003614457831325346,0.001807228915662673
+"What mainly guides your food choices? (max 2 answers)_OPTION_Ethics (e.g., animal welfare, fairness)",0.003614457831325346,0.001807228915662673
+How often do you eat fruits?,0.003012048192771122,0.001347028902108324
+What mainly guides your food choices? (max 2 answers)_OPTION_Price,0.0018072289156626843,0.002760587768045702
+Would you be willing to change your diet for environmental reasons?,0.0018072289156626843,0.002409638554216875
+"How often do you eat white meat (poultry, duck, goose)?",0.001506024096385561,0.002020543353162486
+How often do you eat fish or other seafood products?,0.001506024096385561,0.001506024096385561
+"How often do you consume ultra processed foods (snacks, ready meals, sugary drinks, etc.)?",0.0012048192771084599,0.0027605877680457044
+Gender_OPTION_Female,0.0012048192771084488,0.0014755962305922942
+"In your opinion, how easy is it to eat sustainably?",0.0012048192771084488,0.0019979667411779765
+Can you spot sustainable food choices? ,0.0012048192771084488,0.0014755962305922942
+What is your monthly (net) income range? ,0.0012048192771084488,0.0014755962305922944
+How often do you eat vegetables?,0.0009036144578313477,0.0019286518787448353
+"How often do you eat red meat (beef, lamb, pork)?",0.0006024096385542577,0.0029511924611845476
+How often do you eat legumes?,0.0003012048192771455,0.003421029123976069
+How would you describe your meals? _OPTION_I follow a balanced diet,0.00030120481927713437,0.0021084337349397504
+Do you have one or more of the following health conditions? (you can select more than one option)_OPTION_None,0.0003012048192771122,0.0009036144578313365
+Do you have one or more of the following health conditions? (you can select more than one option)_OPTION_Hypertension,0.0003012048192771122,0.0009036144578313365
+Where does most of your food come from? (max 2 answers) _OPTION_Others,0.0,0.0
+Where does most of your food come from? (max 2 answers) _OPTION_Online,0.0,0.0
+"Where does most of your food come from? (max 2 answers) _OPTION_Specialized stores (e.g., organic, bulk)",0.0,0.0
+Where does most of your food come from? (max 2 answers) _OPTION_Supermarket,0.0,0.0
+Where does most of your food come from? (max 2 answers) _OPTION_Vegetable or community gardens,0.0,0.0
+Where does most of your food come from? (max 2 answers) _OPTION_Local market,0.0,0.0
+Age,0.0,0.0
+What mainly guides your food choices? (max 2 answers)_OPTION_Tradition / Culture / Religion,0.0,0.0
+"What is the main type of fat or oil you use for cooking or seasoning?_OPTION_Olive oil or unsaturated vegetable oils (sunflower, peanut, soybean, rapeseed)",0.0,0.0
+Do you have one or more of the following health conditions? (you can select more than one option)_OPTION_Celiac disease or gluten sensitivity,0.0,0.0
+Do you have one or more of the following health conditions? (you can select more than one option)_OPTION_Diabetes (type 1 or 2),0.0,0.0
+"Do you have one or more of the following health conditions? (you can select more than one option)_OPTION_Eating disorders (e.g., anorexia, bulimia, binge eating)",0.0,0.0
+Do you have one or more of the following health conditions? (you can select more than one option)_OPTION_Food allergies,0.0,0.0
+"Do you have one or more of the following health conditions? (you can select more than one option)_OPTION_Gastrointestinal disorders (e.g., IBS, reflux, gastritis)",0.0,0.0
+Do you have one or more of the following health conditions? (you can select more than one option)_OPTION_Lactose intolerance,0.0,0.0
+Do you have one or more of the following health conditions? (you can select more than one option)_OPTION_Overweight / Obesity,0.0,0.0
+Where does most of your food come from? (max 2 answers) _OPTION_Direct purchase from producers or food cooperatives,0.0,0.0
+Do you follow a specific diet? (you can select more than one option) _OPTION_Diet for religious reasons,0.0,0.0
+What is the main type of fat or oil you use for cooking or seasoning?_OPTION_Animal fats (butter or lard) or saturated oils (palm or coconut),0.0,0.0
+How would you describe your stress level? ,0.0,0.0
+Do you follow a specific diet? (you can select more than one option) _OPTION_Vegan,0.0,0.0
+"How often do you eat cheese and other dairy products (such as milk, yogurt, or other fermented products)?",0.0,0.0
+How often does your family and partner encourage you to eat (healthy or sustainably or whatever input you see fit)?,0.0,0.0
+How often do your friends encourage you to eat (healthy or sustainably or whatever input you see fit)?,0.0,0.0
+What is your current employment status?_OPTION_Unemployed,0.0,0.0
+How would you describe your physical activity? ,0.0,0.0
+What is your current employment status?_OPTION_Unable to work,0.0,0.0
+What is your current employment status?_OPTION_Student,0.0,0.0
+What is your current employment status?_OPTION_Retired,0.0,0.0
+What is your current employment status?_OPTION_Employed,0.0,0.0
+Gender_OPTION_Other,0.0,0.0
+How would you describe your alcohol consumption? ,0.0,0.0
+Do you smoke?,0.0,0.0
+How would you describe your meals? _OPTION_I often eat out or eat ready meals,-0.00030120481927707886,0.002841560581944752
+Do you follow a specific diet? (you can select more than one option) _OPTION_Vegetarian,-0.00030120481927709,0.0025019951394331485
+Do you have one or more of the following health conditions? (you can select more than one option)_OPTION_High cholesterol,-0.0003012048192771011,0.0009036144578313031
+"Do you follow a specific diet? (you can select more than one option) _OPTION_Diet for health reasons (e.g., diabetes, celiac disease…)",-0.0003012048192771011,0.0009036144578313031
+How would you describe your sleep? ,-0.0006024096385542022,0.0012048192771084044
+What mainly guides your food choices? (max 2 answers)_OPTION_Convenience / Time availability,-0.0006024096385542022,0.0012048192771084044
+What is your highest level of education? ,-0.0006024096385542022,0.0012048192771084044
+How often do you choose local or seasonal products?,-0.0006024096385542022,0.0012048192771084044
+Do you follow a specific diet? (you can select more than one option) _OPTION_Other type of diet,-0.0006024096385542022,0.0012048192771084044
+"Do you usually eat whole products (such as wholemeal bread, pasta, or brown rice)? If yes, how often? ",-0.0009036144578313032,0.0013802938840228097
+How important is eating sustainably to you?,-0.0012048192771084044,0.004085740953689927

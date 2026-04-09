@@ -1,0 +1,14 @@
+artifact_uri: /Users/sdanhash/switchquest-xai/mlruns/583721630998937744/852c3730c4c7461587ae0cef90a2dce5/artifacts
+end_time: 1775727256132
+entry_point_name: ''
+experiment_id: '583721630998937744'
+lifecycle_stage: active
+run_id: 852c3730c4c7461587ae0cef90a2dce5
+run_name: KMeans_MAE_Pipeline
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1775727248074
+status: 4
+tags: []
+user_id: sdanhash

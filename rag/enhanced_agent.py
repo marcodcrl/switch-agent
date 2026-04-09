@@ -14,7 +14,13 @@ class EnhancedRAGAgent:
     RAG Agent potenziato con contesto utente opzionale
     """
     
-    def __init__(self, llm, enable_ml_context: bool = True):
+    def __init__(
+        self, 
+        llm, 
+        enable_ml_context: bool = True,
+        mlruns_path: Optional[str] = None,
+        run_id: Optional[str] = None
+    ):
         self.llm = llm
         self.vectorstore = load_vectorstore()
         self.enable_ml_context = enable_ml_context
@@ -23,13 +29,20 @@ class EnhancedRAGAgent:
         self.enricher = None
         if enable_ml_context:
             try:
-                from user_context_enricher import UserContextEnricher
-                self.enricher = UserContextEnricher(
-                    rf_model_path="models/rf_model.pkl",
-                    rf_features_path="models/rf_features.pkl",
-                    kmeans_model_path="models/kmeans_model.pkl",
-                    cluster_profiles_path="models/cluster_profiles.json"
-                )
+                from rag.user_context_enricher import UserContextEnricher
+                
+                # Se forniti path e run_id, carica da MLflow
+                if mlruns_path and run_id:
+                    print(f"📦 Loading ML context enricher from MLflow (run: {run_id})...")
+                    self.enricher = UserContextEnricher.from_mlflow(mlruns_path, run_id)
+                else:
+                    # Fallback ai path locali standard
+                    self.enricher = UserContextEnricher(
+                        rf_model_path="models/rf_model.pkl",
+                        rf_features_path="models/rf_features.pkl",
+                        kmeans_model_path="models/kmeans_model.pkl",
+                        cluster_profiles_path="models/cluster_profiles.json"
+                    )
                 print("✅ ML context enricher loaded successfully")
             except Exception as e:
                 print(f"⚠️ ML enricher not available: {e}")

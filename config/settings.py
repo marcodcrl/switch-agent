@@ -1,6 +1,7 @@
 import os
 
 BASE_DIR = "/Users/mdecarlo/Documents/CMCC/Projects/SWITCH/switch_agent"
+BASE_DIR = "/Users/sdanhash/Desktop/switch-agent"
 
 CHROMA_DIR = os.path.join(BASE_DIR, "chroma_db_test")
 COLLECTION_NAME = "dieta_co2"  # 👈 CAMBIATO!

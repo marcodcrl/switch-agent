@@ -1,0 +1,123 @@
+,question,answer,cluster_0,cluster_1,cluster_2
+0,Age,<18,10.0,30.0,17.0
+1,Age,18-24,28.0,35.0,22.0
+2,Age,25-34,123.0,118.0,128.0
+3,Age,35-44,119.0,122.0,123.0
+4,Age,45-54,97.0,105.0,122.0
+5,Age,55-64,90.0,87.0,79.0
+6,Age,65+,72.0,60.0,70.0
+7,Can you spot sustainable food choices?,I'm not sure,19.0,32.0,9.0
+8,Can you spot sustainable food choices?,Definitely not,5.0,25.0,1.0
+9,Can you spot sustainable food choices?,Not much,51.0,64.0,28.0
+10,Can you spot sustainable food choices?,Fairly well,247.0,231.0,207.0
+11,Can you spot sustainable food choices?,Yes,214.0,202.0,312.0
+12,Do you have one or more of the following health conditions? (you can select more than one option),Celiac disease or gluten sensitivity,32.0,10.0,27.0
+13,Do you have one or more of the following health conditions? (you can select more than one option),Diabetes (type 1 or 2),17.0,25.0,22.0
+14,Do you have one or more of the following health conditions? (you can select more than one option),"Eating disorders (e.g., anorexia, bulimia, binge eating)",6.0,7.0,12.0
+15,Do you have one or more of the following health conditions? (you can select more than one option),Food allergies,21.0,14.0,19.0
+16,Do you have one or more of the following health conditions? (you can select more than one option),"Gastrointestinal disorders (e.g., IBS, reflux, gastritis)",33.0,25.0,35.0
+17,Do you have one or more of the following health conditions? (you can select more than one option),High cholesterol,48.0,33.0,39.0
+18,Do you have one or more of the following health conditions? (you can select more than one option),Hypertension,36.0,47.0,70.0
+19,Do you have one or more of the following health conditions? (you can select more than one option),Lactose intolerance,30.0,42.0,40.0
+20,Do you have one or more of the following health conditions? (you can select more than one option),None,296.0,333.0,220.0
+21,Do you have one or more of the following health conditions? (you can select more than one option),Overweight / Obesity,34.0,46.0,42.0
+22,Do you smoke?,No,476.0,475.0,527.0
+23,Do you smoke?,Yes,63.0,82.0,34.0
+24,"Do you usually eat whole products (such as wholemeal bread, pasta, or brown rice)? If yes, how often?",Never,65.0,107.0,21.0
+25,"Do you usually eat whole products (such as wholemeal bread, pasta, or brown rice)? If yes, how often?",Once a week or less,126.0,135.0,82.0
+26,"Do you usually eat whole products (such as wholemeal bread, pasta, or brown rice)? If yes, how often?",2–4 times a week,170.0,144.0,187.0
+27,"Do you usually eat whole products (such as wholemeal bread, pasta, or brown rice)? If yes, how often?",Almost every day,172.0,169.0,271.0
+28,Gender,Female,389.0,327.0,490.0
+29,Gender,Male,147.0,225.0,64.0
+30,Gender,Other,3.0,5.0,7.0
+31,How important is eating sustainably to you?,I don’t know / No clear opinion,34.0,45.0,2.0
+32,How important is eating sustainably to you?,Not at all important,11.0,20.0,0.0
+33,How important is eating sustainably to you?,Not very important,38.0,101.0,6.0
+34,How important is eating sustainably to you?,Quite important,298.0,287.0,246.0
+35,How important is eating sustainably to you?,Very important,158.0,104.0,307.0
+36,How often do you choose local or seasonal products?,Never / i don't pay attention,12.0,45.0,8.0
+37,How often do you choose local or seasonal products?,Rarely,61.0,117.0,59.0
+38,How often do you choose local or seasonal products?,Often,367.0,338.0,406.0
+39,How often do you choose local or seasonal products?,Always,99.0,57.0,88.0
+40,"How often do you consume ultra processed foods (snacks, ready meals, sugary drinks, etc.)?",Never,97.0,28.0,59.0
+41,"How often do you consume ultra processed foods (snacks, ready meals, sugary drinks, etc.)?",Rarely,371.0,307.0,386.0
+42,"How often do you consume ultra processed foods (snacks, ready meals, sugary drinks, etc.)?",Often,71.0,218.0,114.0
+43,"How often do you eat cheese and other dairy products (such as milk, yogurt, or other fermented products)?",Never,28.0,16.0,75.0
+44,"How often do you eat cheese and other dairy products (such as milk, yogurt, or other fermented products)?",Once a week or less,56.0,55.0,61.0
+45,"How often do you eat cheese and other dairy products (such as milk, yogurt, or other fermented products)?",2–4 times a week,134.0,114.0,128.0
+46,"How often do you eat cheese and other dairy products (such as milk, yogurt, or other fermented products)?",Almost every day,321.0,372.0,297.0
+47,How often do you eat fish or other seafood products?,Never,16.0,33.0,171.0
+48,How often do you eat fish or other seafood products?,Once a week or less,266.0,361.0,264.0
+49,How often do you eat fish or other seafood products?,2–4 times a week,240.0,158.0,116.0
+50,How often do you eat fish or other seafood products?,Almost every day,11.0,3.0,10.0
+51,How often do you eat fruits?,Never,12.0,24.0,3.0
+52,How often do you eat fruits?,Once a week or less,38.0,85.0,46.0
+53,How often do you eat fruits?,2–4 times a week,117.0,132.0,92.0
+54,How often do you eat fruits?,Almost every day,332.0,268.0,395.0
+55,How often do you eat legumes?,Never,38.0,48.0,11.0
+56,How often do you eat legumes?,Once a week or less,193.0,295.0,88.0
+57,How often do you eat legumes?,2–4 times a week,243.0,164.0,251.0
+58,How often do you eat legumes?,Almost every day,65.0,50.0,211.0
+59,"How often do you eat red meat (beef, lamb, pork)?",Never,14.0,17.0,247.0
+60,"How often do you eat red meat (beef, lamb, pork)?",Once a week or less,290.0,203.0,255.0
+61,"How often do you eat red meat (beef, lamb, pork)?",2–4 times a week,190.0,288.0,58.0
+62,"How often do you eat red meat (beef, lamb, pork)?",Almost every day,45.0,49.0,1.0
+63,How often do you eat vegetables?,Never,3.0,9.0,0.0
+64,How often do you eat vegetables?,Once a week or less,14.0,49.0,21.0
+65,How often do you eat vegetables?,2–4 times a week,73.0,125.0,27.0
+66,How often do you eat vegetables?,Almost every day,443.0,372.0,513.0
+67,"How often do you eat white meat (poultry, duck, goose)?",Never,21.0,25.0,249.0
+68,"How often do you eat white meat (poultry, duck, goose)?",Once a week or less,222.0,202.0,220.0
+69,"How often do you eat white meat (poultry, duck, goose)?",2–4 times a week,268.0,307.0,88.0
+70,"How often do you eat white meat (poultry, duck, goose)?",Almost every day,28.0,23.0,4.0
+71,How often do your friends encourage you to eat (healthy or sustainably or whatever input you see fit)?,Never,137.0,209.0,171.0
+72,How often do your friends encourage you to eat (healthy or sustainably or whatever input you see fit)?,Rarely,194.0,230.0,217.0
+73,How often do your friends encourage you to eat (healthy or sustainably or whatever input you see fit)?,Often,158.0,97.0,141.0
+74,How often do your friends encourage you to eat (healthy or sustainably or whatever input you see fit)?,Always,41.0,16.0,28.0
+75,How often does your family and partner encourage you to eat (healthy or sustainably or whatever input you see fit)?,Never,108.0,135.0,120.0
+76,How often does your family and partner encourage you to eat (healthy or sustainably or whatever input you see fit)?,Rarely,100.0,166.0,147.0
+77,How often does your family and partner encourage you to eat (healthy or sustainably or whatever input you see fit)?,Often,200.0,183.0,192.0
+78,How often does your family and partner encourage you to eat (healthy or sustainably or whatever input you see fit)?,Always,122.0,68.0,98.0
+79,How would you describe your alcohol consumption?,I do not consume alcohol,193.0,161.0,179.0
+80,How would you describe your alcohol consumption?,"I moderately consume light alcoholic drinks (e.g., wine, beer) – 1 or 2 glasses per day or less",324.0,351.0,361.0
+81,How would you describe your alcohol consumption?,"I excessively consume light alcoholic drinks (e.g., wine, beer)",8.0,30.0,14.0
+82,How would you describe your alcohol consumption?,"I regularly consume spirits (e.g. vodka, rum)",5.0,10.0,3.0
+83,How would you describe your physical activity?,Sedentary (little or no physical activity),67.0,118.0,44.0
+84,How would you describe your physical activity?,Moderately active (light or occasional activity),214.0,251.0,204.0
+85,How would you describe your physical activity?,Physically active (regular sport or physical activity),258.0,188.0,313.0
+86,How would you describe your sleep?,"Poor, I often have trouble sleeping or suffer from insomnia",55.0,81.0,56.0
+87,How would you describe your sleep?,"Moderate, most nights I sleep regularly and enough, but occasionally suffer from insomnia",239.0,248.0,272.0
+88,How would you describe your sleep?,"Good, I sleep regularly and enough",245.0,228.0,233.0
+89,How would you describe your stress level?,I live with manageable levels of stress,394.0,395.0,385.0
+90,How would you describe your stress level?,I live with high levels of stress,142.0,159.0,172.0
+91,"In your opinion, how easy is it to eat sustainably?",I don’t know / I’ve never really thought about it,23.0,38.0,2.0
+92,"In your opinion, how easy is it to eat sustainably?",Not at all easy – It seems difficult or incompatible with my lifestyle and possibilities,15.0,20.0,4.0
+93,"In your opinion, how easy is it to eat sustainably?","Not very easy – I would like to do more, but I lack time, information, or access to products, or it could be expensive",126.0,168.0,97.0
+94,"In your opinion, how easy is it to eat sustainably?","Quite easy – I try when I can, although it can sometimes be complicated or expensive",215.0,203.0,274.0
+95,"In your opinion, how easy is it to eat sustainably?","Very easy – I have access to information and sustainable products, and I find it easy to make conscious choices",91.0,55.0,151.0
+96,What is the main type of fat or oil you use for cooking or seasoning?,Animal fats (butter or lard) or saturated oils (palm or coconut),64.0,80.0,49.0
+97,What is the main type of fat or oil you use for cooking or seasoning?,"Olive oil or unsaturated vegetable oils (sunflower, peanut, soybean, rapeseed)",466.0,472.0,508.0
+98,What is your current employment status?,Employed,429.0,412.0,399.0
+99,What is your current employment status?,Retired,47.0,50.0,66.0
+100,What is your current employment status?,Student,42.0,70.0,48.0
+101,What is your current employment status?,Unable to work,2.0,3.0,8.0
+102,What is your current employment status?,Unemployed,19.0,22.0,40.0
+103,What is your highest level of education?,Primary / Middle school,16.0,23.0,7.0
+104,What is your highest level of education?,High school,131.0,155.0,112.0
+105,What is your highest level of education?,Bachelor's degree,141.0,126.0,151.0
+106,What is your highest level of education?,Master's degree or higher,251.0,253.0,291.0
+107,What is your monthly (net) income range?,Prefer not to say,58.0,43.0,39.0
+108,What is your monthly (net) income range?,<€1000,50.0,65.0,59.0
+109,What is your monthly (net) income range?,€1000-€1999,149.0,153.0,142.0
+110,What is your monthly (net) income range?,€2000-€2999,134.0,131.0,120.0
+111,What is your monthly (net) income range?,€3000 or more,148.0,165.0,201.0
+112,What mainly guides your food choices? (max 2 answers),Convenience / Time availability,20.0,120.0,35.0
+113,What mainly guides your food choices? (max 2 answers),Environmental impact (e.g. impact food production on climate and environment ),69.0,90.0,313.0
+114,What mainly guides your food choices? (max 2 answers),"Ethics (e.g., animal welfare, fairness)",12.0,21.0,145.0
+115,What mainly guides your food choices? (max 2 answers),Health benefits,524.0,19.0,263.0
+116,What mainly guides your food choices? (max 2 answers),Price,98.0,216.0,93.0
+117,What mainly guides your food choices? (max 2 answers),Taste,137.0,341.0,120.0
+118,What mainly guides your food choices? (max 2 answers),Tradition / Culture / Religion,26.0,43.0,8.0
+119,Would you be willing to change your diet for environmental reasons?,No,43.0,65.0,10.0
+120,Would you be willing to change your diet for environmental reasons?,It depends on the available alternatives,257.0,293.0,129.0
+121,Would you be willing to change your diet for environmental reasons?,Yes,239.0,199.0,422.0

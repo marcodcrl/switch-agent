@@ -9,12 +9,17 @@ from typing import Optional, Dict
 from llm.llm_loader import LocalLLM
 import sys
 sys.path.append("/Users/mdecarlo/Documents/CMCC/Projects/SWITCH/switch_agent/rag/")
-from enhanced_agent import EnhancedRAGAgent
+sys.path.append("/Users/sdanhash/Desktop/switch-agent/rag/")
+from rag.enhanced_agent import EnhancedRAGAgent
 
 app = FastAPI()
 
 llm = LocalLLM(device="cpu")
-agent = EnhancedRAGAgent(llm, enable_ml_context=True)
+import os
+
+agent = EnhancedRAGAgent(llm, enable_ml_context=True, 
+                            mlruns_path="./mlruns",
+                            run_id="3d6154dfb8ee46eb972f01d09b3295a8")
 
 
 class UserProfile(BaseModel):

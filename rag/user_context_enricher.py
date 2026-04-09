@@ -7,6 +7,8 @@ import joblib
 import pandas as pd
 import numpy as np
 import json
+import os
+import glob
 from pathlib import Path
 from typing import Dict, List, Optional, Any
 from dataclasses import dataclass, asdict
@@ -99,7 +101,9 @@ class UserContextEnricher:
         rf_model_path: str = "rf_model.pkl",
         rf_features_path: str = "rf_features.pkl",
         kmeans_model_path: str = "kmeans_model.pkl",
-        cluster_profiles_path: Optional[str] = "/Users/mdecarlo/Documents/CMCC/Projects/SWITCH/switch_agent/models/cluster_profiles.json"
+        cluster_profiles_path: Optional[str] = None,
+        imputer_path: Optional[str] = None,
+        scaler_path: Optional[str] = None
     ):
         """
         Args:
@@ -107,10 +111,15 @@ class UserContextEnricher:
             rf_features_path: Path alle feature names
             kmeans_model_path: Path al KMeans salvato
             cluster_profiles_path: JSON con profili cluster pre-calcolati (opzionale)
+            imputer_path: Path all'imputer salvato (opzionale)
+            scaler_path: Path allo scaler salvato (opzionale)
         """
         self.rf_model = joblib.load(rf_model_path)
         self.feature_names = joblib.load(rf_features_path)
-        self.kmeans_model = joblib.load(kmeans_model_path)
+        try:
+            self.kmeans_model = joblib.load(kmeans_model_path)
+        except:
+            self.kmeans_model = None
         
         # Carica profili cluster se disponibili
         self.cluster_profiles = {}
@@ -118,8 +127,54 @@ class UserContextEnricher:
             with open(cluster_profiles_path, 'r') as f:
                 self.cluster_profiles = json.load(f)
         
+        # Carica imputer e scaler se disponibili
+        self.imputer = joblib.load(imputer_path) if imputer_path and Path(imputer_path).exists() else None
+        self.scaler = joblib.load(scaler_path) if scaler_path and Path(scaler_path).exists() else None
+        
         # Cache feature importance (calcolata una volta)
         self._feature_importance = None
+
+    @classmethod
+    def from_mlflow(cls, mlruns_path: str, run_id: str):
+        """
+        Crea un'istanza caricando gli artifact da un run di MLflow
+        
+        Args:
+            mlruns_path: Path alla cartella mlruns
+            run_id: ID del run di MLflow
+        """
+        # Cerca la cartella del run (MLflow usa mlruns/<exp_id>/<run_id>/artifacts)
+        search_pattern = os.path.join(mlruns_path, "**", run_id, "artifacts")
+        artifact_dirs = glob.glob(search_pattern, recursive=True)
+        
+        if not artifact_dirs:
+            raise FileNotFoundError(f"Could not find artifacts for run_id {run_id} in {mlruns_path}")
+        
+        artifacts_path = artifact_dirs[0]
+        
+        paths = {
+            "rf_model_path": os.path.join(artifacts_path, "rf_model.pkl"),
+            "rf_features_path": os.path.join(artifacts_path, "rf_features.pkl"),
+            "kmeans_model_path": os.path.join(artifacts_path, "kmeans_model.pkl"),
+            "cluster_profiles_path": os.path.join(artifacts_path, "cluster_profiles.json"),
+            "imputer_path": os.path.join(artifacts_path, "imputer.pkl"),
+            "scaler_path": os.path.join(artifacts_path, "scaler.pkl")
+        }
+        
+        # Alcuni file potrebbero essere opzionali (es. cluster_profiles, imputer, scaler)
+        # ma i principali devono esserci
+        required = ["rf_model_path", "rf_features_path"]
+        for req in required:
+            if not os.path.exists(paths[req]):
+                # Prova con nomi alternativi se necessari
+                if req == "kmeans_model_path":
+                    alt_path = os.path.join(artifacts_path, "clusters.pkl")
+                    if os.path.exists(alt_path):
+                        paths[req] = alt_path
+                        continue
+                raise FileNotFoundError(f"Required artifact {req} not found at {paths[req]}")
+        
+        return cls(**paths)
     
     def predict_cluster(self, user_features: pd.DataFrame) -> tuple[int, float]:
         """
@@ -198,11 +253,26 @@ class UserContextEnricher:
         Returns:
             UserContext completo
         """
-        # Predizione cluster
-        cluster, confidence = self.predict_cluster(user_features)
+        # 0. Preprocessing (Imputazione e Scaling)
+        processed_features = user_features.copy()
         
-        # Top features
-        top_features = self.get_top_features(user_features)
+        # Assicura che le colonne siano presenti per l'imputer/scaler
+        # Se mancano colonne richieste dal modello, verrebbero aggiunte con NaN o default?
+        # Per ora assumiamo che user_features contenga le colonne necessarie
+        
+        if self.imputer is not None:
+            # Applica imputer solo sulle feature previste
+            processed_features[self.feature_names] = self.imputer.transform(processed_features[self.feature_names])
+            
+        if self.scaler is not None:
+            # Applica scaler solo sulle feature previste
+            processed_features[self.feature_names] = self.scaler.transform(processed_features[self.feature_names])
+
+        # 1. Predizione cluster
+        cluster, confidence = self.predict_cluster(processed_features)
+        
+        # 2. Top features (usiamo i valori processati per coerenza)
+        top_features = self.get_top_features(processed_features)
         
         # Insights cluster
         insights = self.get_cluster_insights(cluster)
