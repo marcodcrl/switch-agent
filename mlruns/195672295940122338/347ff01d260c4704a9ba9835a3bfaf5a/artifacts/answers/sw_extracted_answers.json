@@ -1,0 +1,204 @@
+{
+    "Ålder": {
+        "<18": 1,
+        "18-24": 2,
+        "55-64": 6,
+        "45-54": 4,
+        "25-34": 3,
+        "35-44": 5,
+        "65+": 7
+    },
+    "Kön": {
+        "Kvinna": 1,
+        "Man": 2,
+        "Annat": 3
+    },
+    "Vad är din högsta utbildningsnivå?": {
+        "Kandidatexamen": 3,
+        "Gymnasieskola": 2,
+        "Magisterexamen eller högre": 4,
+        "Grundskola / Mellanstadiet": 1
+    },
+    "Vad är din nuvarande sysselsättning?": {
+        "Student": 1,
+        "Anställd": 2,
+        "Pensionär": 4,
+        "Arbetslös": 3,
+        "Oförmögen att arbeta": 5
+    },
+    "Vad är din nettoinkomst (efter skatt) per månad?": {
+        "< 11500 SEK": 1,
+        "34 500 SEK eller mer": 4,
+        "11 500–22 999 SEK": 2,
+        "23 000–34 499 SEK": 3,
+        "Föredrar att inte säga": 5
+    },
+    "Följer du en specifik kost? (du kan välja flera alternativ)": {
+        "Flexitarian ( mestadels växtbaserat, men inklusive lite kött, fisk eller fågel.)": 4,
+        "Ingen specifik kost": 1,
+        "Kost av hälsoskäl (t.ex. diabetes, celiaki…)": 6,
+        "Vegansk": 3,
+        "Annan typ av kost": 7,
+        "Vegetarisk": 2,
+        "Kost av religiösa skäl": 5
+    },
+    "Hur ofta äter du rött kött (nöt, lamm, fläsk)?": {
+        "En gång i veckan eller mindre": 2,
+        "2–4 gånger i veckan": 3,
+        "Aldrig": 1,
+        "Nästan varje dag": 4
+    },
+    "Hur ofta äter du vitt kött (fågel, anka, gås)?": {
+        "Aldrig": 1,
+        "En gång i veckan eller mindre": 2,
+        "2–4 gånger i veckan": 3,
+        "Nästan varje dag": 4
+    },
+    "Hur ofta äter du fisk eller andra skaldjursprodukter?": {
+        "Aldrig": 1,
+        "En gång i veckan eller mindre": 2,
+        "2–4 gånger i veckan": 3,
+        "Nästan varje dag": 4
+    },
+    "Hur ofta äter du ost och andra mejeriprodukter (såsom mjölk, yoghurt eller andra fermenterade syrade produkter)?": {
+        "En gång i veckan eller mindre": 2,
+        "2–4 gånger i veckan": 3,
+        "Nästan varje dag": 4,
+        "Aldrig": 1
+    },
+    "Äter du vanligtvis FULLKORNS produkter (såsom fullkornsbröd, knäckebröd, fiber fullkornspasta eller råris fullkonrsris)? Om ja, hur ofta?": {
+        "Aldrig": 1,
+        "En gång i veckan eller mindre": 2,
+        "2–4 gånger i veckan": 3,
+        "Nästan varje dag": 4
+    },
+    "Hur ofta äter du baljväxter (bönor, linser, kikärter)?": {
+        "En gång i veckan eller mindre": 2,
+        "2–4 gånger i veckan": 3,
+        "Nästan varje dag": 4,
+        "Aldrig": 1
+    },
+    "Hur ofta äter du frukt eller bär?": {
+        "En gång i veckan eller mindre": 2,
+        "2–4 gånger i veckan": 3,
+        "Nästan varje dag": 4,
+        "Aldrig": 1
+    },
+    "Hur ofta äter du grönsaker?": {
+        "2–4 gånger i veckan": 3,
+        "Nästan varje dag": 4,
+        "En gång i veckan eller mindre": 2,
+        "Aldrig": 1
+    },
+    "Vilken typ av fett eller olja använder du främst för matlagning eller smaksättning?": {
+        "Olivolja eller omättade vegetabiliska oljor (solros, jordnöt, soja, raps)": 1,
+        "Animaliska fetter (smör eller ister) eller mättade oljor (palm eller kokos)": 2
+    },
+    "Hur ofta konsumerar du livsmedel med mycket socker, fett och salt, ex läsk, sötsaker och snacks?": {
+        "Sällan": 2,
+        "Aldrig": 1,
+        "Ofta": 3
+    },
+    "Hur ofta väljer du lokala eller säsongsbetonade produkter?": {
+        "Ofta": 2,
+        "Sällan": 3,
+        "Alltid": 1,
+        "Aldrig": 4
+    },
+    "Hur ofta uppmuntrar din familj och partner dig att äta hälsosamt hållbart?": {
+        "Ofta": 2,
+        "Sällan": 3,
+        "Alltid": 1,
+        "Aldrig": 4
+    },
+    "Hur ofta uppmuntrar dina vänner dig att äta hälsosamt hållbart?": {
+        "Ofta": 2,
+        "Sällan": 3,
+        "Aldrig": 4,
+        "Alltid": 1
+    },
+    "Varifrån kommer huvuddelen av din mat? (max 2 svar)": {
+        "Stormarknad": 1,
+        "Lokal marknad": 2,
+        "Specialiserade butiker (t.ex. ekologiska, lösvikt)": 3,
+        "Grönsaks- eller handelsgemenskapsträdgårdar": 5,
+        "Direktköp från producenter eller matkooperativ": 4,
+        "Annat": 7,
+        "Online": 6
+    },
+    "Vad styr främst dina matval? (max 2 svar)": {
+        "Pris": 1,
+        "Miljöpåverkan (t.ex. livsmedelsproduktionens påverkan på klimat och miljö)": 3,
+        "Hälsofördelar": 2,
+        "Tradition / Kultur / Religion": 4,
+        "Smak": 5,
+        "Bekvämlighet / Tidsåtgång": 7,
+        "Etik (t.ex. djurvälfärd, rättvisa)": 6
+    },
+    "Har du en eller flera av följande hälsotillstånd? (du kan välja flera alternativ)": {
+        "Inga": 1,
+        "Övervikt / Fetma": 10,
+        "Diabetes (typ 1 eller 2)": 2,
+        "Celiaki eller gluten intolerans": 5,
+        "Laktosintolerans": 6,
+        "Högt blodtryck": 3,
+        "Mag-tarmsjukdomar (t.ex. IBS, reflux, gastrit)": 7,
+        "Matallergier": 8,
+        "Högt kolesterol/höga blodfetter": 4,
+        "Ätstörningar (t.ex. anorexi, bulimi, hetsätning)": 9
+    },
+    "Hur skulle du beskriva din fysiska aktivitet?": {
+        "Måttligt aktiv (lätt eller enstaka aktivitet)": 2,
+        "Fysiskt aktiv (regelbunden sport eller fysisk aktivitet)": 1,
+        "Stillasittande (lite eller ingen fysisk aktivitet)": 3
+    },
+    "Hur skulle du beskriva dina måltider?": {
+        "Jag följer en balanserad kost": 1,
+        "Jag äter ofta ute eller färdigrätter": 2
+    },
+    "Hur skulle du beskriva din alkoholkonsumtion?": {
+        "Jag konsumerar måttligt med lätta alkoholhaltiga drycker (t.ex. vin, öl) – 1 eller 2 glas per dag eller mindre": 2,
+        "Jag konsumerar inte alkohol": 1,
+        "Jag konsumerar överdrivet med lätta alkoholhaltiga drycker (t.ex. vin, öl)": 3,
+        "Jag konsumerar regelbundet spritdrycker (t.ex. vodka, rom)": 4
+    },
+    "Hur skulle du beskriva din sömn?": {
+        "Dålig, jag har ofta svårt att sova eller lider av sömnlöshet": 3,
+        "Måttlig, de flesta nätter sover jag regelbundet och tillräckligt, men ibland lider jag av sömnlöshet": 2,
+        "Bra, jag sover regelbundet och tillräckligt": 1
+    },
+    "Hur skulle du beskriva din stressnivå?": {
+        "Jag lever med höga stressnivåer": 2,
+        "Jag lever med hanterbara stressnivåer": 1
+    },
+    "Röker du?": {
+        "Nej": 2,
+        "Ja": 1
+    },
+    "Kan du identifiera vilka matval som är hållbara?": {
+        "Inte mycket": 2,
+        "Ja": 4,
+        "Ganska bra": 3,
+        "Jag är inte säker": 5,
+        "Absolut inte": 1
+    },
+    "Hur viktigt är det för dig att äta hållbart?": {
+        "Ganska viktigt": 2,
+        "Mycket viktigt": 1,
+        "Jag vet inte / Ingen tydlig åsikt": 5,
+        "Inte särskilt viktigt": 3,
+        "Inte alls viktigt": 4
+    },
+    "Hur lätt är det enligt dig att äta hållbart?": {
+        "Inte särskilt lätt – Jag skulle vilja göra mer, men jag saknar tid, information eller tillgång till produkter, eller så kan det vara dyrt": 3,
+        "Ganska lätt – Jag försöker när jag kan, även om det ibland kan vara komplicerat eller dyrt": 2,
+        "Mycket lätt – Jag har tillgång till information och hållbara produkter, och tycker det är lätt att göra medvetna val": 1,
+        "Jag vet inte / Jag har aldrig riktigt tänkt på det": 5,
+        "Inte alls lätt – Det verkar svårt eller oförenligt med min livsstil och mina möjligheter": 4
+    },
+    "Skulle du vara villig att ändra din kost av miljöskäl?": {
+        "Det beror på tillgängliga alternativ": 3,
+        "Ja": 1,
+        "Nej": 2
+    }
+}

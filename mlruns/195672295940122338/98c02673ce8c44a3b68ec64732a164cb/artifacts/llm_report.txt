@@ -1,0 +1,22 @@
+```json
+[
+  {
+    "id": 0,
+    "name": "Health-Conscious Traditionalists",
+    "description": "This cluster represents individuals who prioritize health in their food choices, showing a strong inclination towards regular consumption of vegetables and fruits. They also lean towards traditional diets and are less influenced by convenience or price. Their lifestyle is generally more active, and they report good sleep quality.",
+    "reasoning": "Cluster 0's primary driver is 'Health benefits' for food choices (SHAP: 0.20), supported by high consumption of vegetables ('Almost every day' has a high count in cluster 0). They also value 'Taste' (SHAP: 0.02) and 'Tradition/Culture/Religion' (SHAP: 0.001), while showing low importance for 'Convenience' (SHAP: 0.01) and 'Price' (SHAP: 0.01). Their physical activity level is high ('Physically active' is prominent in cluster 0), and they generally report good sleep."
+  },
+  {
+    "id": 1,
+    "name": "Convenience-Driven Omnivores",
+    "description": "This group is characterized by a focus on convenience and taste when making food choices. They tend to consume a wider variety of foods, including red meat and white meat, and are less concerned with environmental impact or specific health diets. Their lifestyle often involves moderate physical activity and they are more likely to be male.",
+    "reasoning": "Cluster 1's dominant food choice drivers are 'Taste' (SHAP: 0.04) and 'Convenience/Time availability' (SHAP: 0.01). They show higher consumption of 'red meat' (2-4 times a week is high in cluster 1) and 'white meat' (2-4 times a week is high). 'Environmental impact' is less important (SHAP: 0.01). They are more likely to be 'Male' (SHAP: 0.01) and have a 'Moderately active' lifestyle. They also consume ultra-processed foods more frequently ('Often' is high in cluster 1)."
+  },
+  {
+    "id": 2,
+    "name": "Environmentally and Ethically Motivated",
+    "description": "This cluster is driven by strong ethical and environmental considerations in their food choices, leading them to consume less red meat and more legumes. They are highly motivated to eat sustainably and are more likely to be female. This group also shows a higher prevalence of those who identify as vegetarian or flexitarian.",
+    "reasoning": "Cluster 2's key motivators are 'Environmental impact' (SHAP: 0.04) and 'Ethics' (SHAP: 0.01), aligning with a willingness to change diet for environmental reasons ('Yes' is very high in cluster 2). They exhibit significantly less consumption of 'red meat' (Never is high in cluster 2) and higher consumption of 'legumes' ('Almost every day' is high). There's a strong preference for 'Vegetarian' or 'Flexitarian' diets (SHAP: 0.10 and 0.01 respectively). This cluster also has a higher proportion of females."
+  }
+]
+```

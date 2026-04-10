@@ -1,0 +1,199 @@
+{
+    "Edad": {
+        "35-44": 4,
+        "18-24": 2,
+        "55-64": 6,
+        "45-54": 5,
+        "25-34": 3,
+        "65+": 7
+    },
+    "Género": {
+        "Masculino": 2,
+        "Femenino": 1
+    },
+    "¿Cuál es tu nivel educativo más alto?": {
+        "Bachillerato": 2,
+        "Máster o superior": 4,
+        "Primaria / Secundaria": 1,
+        "Grado universitario": 3
+    },
+    "¿Cuál es tu situación laboral actual?": {
+        "Empleado/a": 2,
+        "Jubilado/a": 4,
+        "Desempleado/a": 3,
+        "Estudiante": 1,
+        "Incapacitado/a para trabajar": 5
+    },
+    "¿Cuál es tu rango de ingreso mensual (neto)?": {
+        "1000-1999€": 2,
+        "2000-2999€": 3,
+        "3.000 € o más": 4,
+        "Prefiero no decirlo": 5
+    },
+    "¿Sigues una dieta específica? (puedes seleccionar más de una opción)": {
+        "Ninguna dieta específica": 1,
+        "Otro tipo de dieta": 7,
+        "Flexitariana (poca carne, principalmente vegetales)": 4,
+        "Vegetariana": 2,
+        "Dieta por razones religiosas": 5,
+        "Dieta por razones de salud (p. ej., diabetes, celiaquía…)": 6
+    },
+    "¿Con qué frecuencia comes carne roja (ternera, cordero, cerdo)?": {
+        "2-4 veces por semana": 3,
+        "Una vez por semana o menos": 2,
+        "Casi todos los días": 4,
+        "Casi todos los dias": 4,
+        "Nunca": 1
+    },
+    "¿Con qué frecuencia comes carne blanca (pollo, pato)?": {
+        "2–4 veces por semana": 3,
+        "Nunca": 1,
+        "Una vez por semana o menos": 2,
+        "Casi todos los días": 4
+    },
+    "¿Con qué frecuencia comes pescado u otros productos del mar?": {
+        "2–4 veces por semana": 3,
+        "Nunca": 1,
+        "Una vez por semana o menos": 2,
+        "Casi todos los días": 4
+    },
+    "¿Con qué frecuencia consumes queso u otros productos lácteos (leche, yogur, productos fermentados)?": {
+        "2–4 veces por semana": 3,
+        "Casi todos los días": 4,
+        "Una vez por semana o menos": 2,
+        "Nunca": 1
+    },
+    "¿Sueles consumir productos INTEGRALES (pan integral, pasta integral, arroz integral)? Si es así, ¿con qué frecuencia?": {
+        "2–4 veces por semana": 3,
+        "Nunca": 1,
+        "Una vez por semana o menos": 2,
+        "Casi todos los días": 4
+    },
+    "¿Con qué frecuencia consumes legumbres?": {
+        "2–4 veces por semana": 3,
+        "Una vez por semana o menos": 2,
+        "Casi todos los días": 4,
+        "Nunca": 1
+    },
+    "¿Con qué frecuencia consumes frutas?": {
+        "2–4 veces por semana": 3,
+        "Una vez por semana o menos": 2,
+        "Casi todos los días": 4,
+        "Nunca": 1
+    },
+    "¿Con qué frecuencia consumes verduras?": {
+        "2–4 veces por semana": 3,
+        "Una vez por semana o menos": 2,
+        "Casi todos los días": 4,
+        "Nunca": 1
+    },
+    "¿Qué tipo de grasa o aceite usas principalmente para cocinar o aliñar?": {
+        "Aceite de oliva o aceites vegetales no saturados (girasol, cacahuete, soja, colza, algodón)": 1,
+        "Grasas animales (mantequilla o manteca) o aceites saturados (palma o coco)": 2
+    },
+    "¿Con qué frecuencia consumes alimentos ultraprocesados (snacks, comidas preparadas, bebidas azucaradas, etc.)?": {
+        "Frecuentemente": 3,
+        "Raramente": 2,
+        "Nunca": 1
+    },
+    "¿Con qué frecuencia eliges productos locales o de temporada?": {
+        "Siempre": 1,
+        "Frecuentemente": 2,
+        "Raramente": 3,
+        "Nunca / No presto atención": 4
+    },
+    "¿Con qué frecuencia tu familia o pareja te anima a comer sano o de forma sostenible?": {
+        "Siempre": 1,
+        "Nunca": 4,
+        "Raramente": 3,
+        "Frecuentemente": 2
+    },
+    "¿Con qué frecuencia tus amigos te animan a comer sano o de forma sostenible?": {
+        "Siempre": 1,
+        "Nunca": 4,
+        "Raramente": 3,
+        "Frecuentemente": 2
+    },
+    "¿De dónde suelen provenir los alimentos que consumes? (máx. 2 respuestas)": {
+        "Supermercado": 1,
+        "Huerto propio o comunitario": 5,
+        "Mercado local": 2,
+        "Tiendas especializadas (por ejemplo, ecológicas, a granel)": 3,
+        "Compra directa a productores o cooperativas alimentariasà": 4,
+        "Otro": 7,
+        "Online": 6
+    },
+    "¿Qué factor determina principalmente tus elecciones alimentarias? (máx. 2 respuestas)": {
+        "Comodidad / Tiempo disponible": 7,
+        "Precio": 1,
+        "Beneficios para la salud": 2,
+        "Sabor": 5,
+        "Ética (bienestar animal, justicia)": 6,
+        "Impacto ambiental": 3,
+        "Tradición / Cultura / Religión": 4
+    },
+    "¿Tienes alguna de las siguientes condiciones de salud? (puedes seleccionar más de una opción)": {
+        "Colesterol alto": 4,
+        "Ninguna": 1,
+        "Intolerancia a la lactosa": 6,
+        "Celiaquía o sensibilidad al gluten": 5,
+        "Diabetes (tipo 1 o 2)": 2,
+        "Hipertensión": 3,
+        "lergias alimentarias": 8,
+        "Trastornos gastrointestinales": 7,
+        "Sobrepeso / Obesidad": 10
+    },
+    "¿Cómo describirías tu actividad física?": {
+        "Activo/a (actividad física o deporte regular)": 1,
+        "Sedentario/a": 3,
+        "Moderadamente activo/a": 2
+    },
+    "¿Cómo describirías tus hábitos?": {
+        "Sigo una dieta equilibrada": 1,
+        "Suelo comer fuera o alimentos preparados": 2
+    },
+    "¿Cómo describirías tu consumo de alcohol?": {
+        "Consumo excesivo de bebidas alcohólicas ligeras": 3,
+        "No consumo alcohol": 1,
+        "Consumo moderado de bebidas alcohólicas ligeras (vino, cerveza) – 1 o 2 copas al día o menos": 2
+    },
+    "¿Cómo describirías tu sueño?": {
+        "Aceptable, duermo bien normalmente, aunque a veces padezco de insomnio": 2,
+        "Excelente, duermo con regularidad y lo suficiente": 1,
+        "Deficiente, a menudo tengo problemas de sueño o insomnio": 3
+    },
+    "¿Cómo describirías tu nivel de estrés?": {
+        "Manejable": 1,
+        "Alto": 2
+    },
+    "¿Fumas?": {
+        "Sì": 1,
+        "No": 2
+    },
+    "¿Sabes identificar elecciones alimentarias sostenibles?": {
+        "Poco": 2,
+        "Bastante bien": 3,
+        "Sì": 4,
+        "Definitivamente no": 1,
+        "No estoy seguro/a": 5
+    },
+    "¿Qué importancia le das a comer de forma sostenible?": {
+        "Muy importante": 1,
+        "Poco importante": 3,
+        "Bastante importante": 2,
+        "Nada importante": 4,
+        "No lo sé / Sin opinión clara": 5
+    },
+    "En tu opinión, ¿qué tan fácil es comer de forma sostenible?": {
+        "Nada fácil – Me parece difícil o incompatible con mi estilo de vida y mis posibilidades": 4,
+        "Bastante fácil – Lo intento cuando puedo, aunque a veces es complicado o costoso": 2,
+        "Poco fácil – Me gustaría hacerlo más, pero faltan tiempo, información o disponibilidad de productos, o puede resultar caro": 3,
+        "No lo sé / Nunca lo había pensado – Nunca me lo había planteado realmente": 5,
+        "Muy fácil – Tengo acceso a información y productos sostenibles, y me resulta sencillo tomar decisiones conscientes": 1
+    },
+    "¿Estarías dispuesto a cambiar tu dieta por razones medioambientales?": {
+        "Sì": 1,
+        "Depende de las alternativas disponibles": 3,
+        "No": 2
+    }
+}

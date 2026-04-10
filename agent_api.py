@@ -2,9 +2,10 @@
 agent_api.py - Enhanced con supporto profilo utente opzionale
 """
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from typing import Optional, Dict
+from typing import Optional, Dict, Any
 
 from llm.llm_loader import LocalLLM
 import sys
@@ -14,65 +15,56 @@ from rag.enhanced_agent import EnhancedRAGAgent
 
 app = FastAPI()
 
+# Aggiungi CORS per permettere chiamate dal sito web
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 llm = LocalLLM(device="cpu")
 import os
 
 agent = EnhancedRAGAgent(llm, enable_ml_context=True, 
                             mlruns_path="./mlruns",
-                            run_id="3d6154dfb8ee46eb972f01d09b3295a8")
-
-
-class UserProfile(BaseModel):
-    """Profilo utente opzionale per context enrichment"""
-    age: Optional[int] = None
-    diet: Optional[str] = None
-    health_conditions: Optional[str] = None
-    willing_to_change: Optional[str] = None
-    local_score: int = 0
-    ultra_processed_score: int = 0
-    servings_per_week: Optional[Dict[str, float]] = Field(default_factory=dict)
+                            run_id="98c02673ce8c44a3b68ec64732a164cb")
 
 
 class Query(BaseModel):
-    text: str
-    user_profile: Optional[UserProfile] = None
+    question: str
+    conversation_id: Optional[int] = None
+    user_profile: Optional[Dict[str, Any]] = None
 
 
 @app.post("/ask")
-def ask(q: Query):
+async def ask(request: Request):
     """
-    Endpoint principale con supporto profilo opzionale
-    
-    Example 1 - Senza profilo:
-    {
-        "text": "What foods have low CO2?"
-    }
-    
-    Example 2 - Con profilo:
-    {
-        "text": "How can I reduce meat consumption?",
-        "user_profile": {
-            "age": 30,
-            "diet": "Onnivora",
-            "local_score": 45,
-            "ultra_processed_score": 60,
-            "servings_per_week": {
-                "carne_rossa_serv_week": 5,
-                "legumi_serv_week": 2
-            }
-        }
-    }
+    Endpoint principale con supporto profilo opzionale. 
+    Riceve il payload grezzo per massima flessibilità.
     """
-    # Converti Pydantic model a dict se presente
-    profile_dict = None
-    if q.user_profile:
-        profile_dict = q.user_profile.dict()
+    try:
+        data = await request.json()
+        print(f"📥 Received payload: {data}")
+    except Exception as e:
+        return {"error": f"Invalid JSON: {str(e)}"}, 400
+
+    question = data.get("question") or data.get("text")
+    user_profile = data.get("user_profile")
     
-    answer = agent.run(q.text, user_profile=profile_dict)
+    if not question:
+        return {"error": "Missing 'question' or 'text' field"}, 422
+
+    print(f"👤 User Profile: {user_profile is not None}")
+    
+    answer = agent.run(question, user_profile=user_profile)
+    
+    print("🤖 Agent Answer: ", answer[:100] + "..." if len(answer) > 100 else answer)
     
     return {
         "answer": answer,
-        "ml_context_used": profile_dict is not None
+        "ml_context_used": user_profile is not None
     }
 
 

@@ -1,0 +1,163 @@
+{
+    "Alter": {
+        "25-34": 3,
+        "55-64": 6,
+        "35-44": 4,
+        "45-54": 5
+    },
+    "Geschlecht": {
+        "Andere": 3,
+        "Mann": 2,
+        "Frau": 1
+    },
+    "Was ist dein Bildungsniveau?": {
+        "Bachelor": 3,
+        "Master oder höher": 4
+    },
+    "Was ist deine derzeitige berufliche Situation?": {
+        "Student": 1,
+        "Berufstätig": 2
+    },
+    "Wie hoch ist dein monatliches Nettoeinkommen?": {
+        "2.000–2.999 €": 3,
+        "3.000 € oder mehr": 4,
+        "1.000–1.999 €": 2,
+        "Möchte ich nicht angeben": 5
+    },
+    "Folgst du einer bestimmten Ernährungsweise? (Mehrfachauswahl möglich)": {
+        "Vegetarisch": 2,
+        "Keine spezielle Ernährungsweise": 1,
+        "Flexitarisch (wenig Fleisch, überwiegend pflanzlich)": 4,
+        "Andere Diätform": 7
+    },
+    "Wie oft isst du rotes Fleisch (Rind, Lamm, Schwein)?": {
+        "Einmal pro Woche oder weniger": 2,
+        "2–4 Mal pro Woche": 3,
+        "Nie": 1
+    },
+    "Wie oft isst du weißes Fleisch (Huhn, Ente, Gans)?": {
+        "Einmal pro Woche oder weniger": 2,
+        "Nie": 1
+    },
+    "Wie oft isst du Fisch oder Meeresfrüchte?": {
+        "Einmal pro Woche oder weniger": 2,
+        "Nie": 1
+    },
+    "Wie oft isst du Milchprodukte (Milch, Käse, Joghurt)?": {
+        "2–4 Mal pro Woche": 3,
+        "Fast jeden Tag": 4
+    },
+    "Isst du in der Regel Vollkornprodukte (Vollkornbrot, nudeln oder reis)? Wenn ja, wie oft?": {
+        "Einmal pro Woche oder weniger": 2,
+        "2–4 Mal pro Woche": 3,
+        "Fast jeden Tag": 4,
+        "Nie": 1
+    },
+    "Wie oft isst du Hülsenfrüchte?": {
+        "Einmal pro Woche oder weniger": 2,
+        "2–4 Mal pro Woche": 3,
+        "Fast jeden Tag": 4,
+        "Nie": 1
+    },
+    "Wie oft isst du Obst?": {
+        "Einmal pro Woche oder weniger": 2,
+        "2–4 Mal pro Woche": 3,
+        "Fast jeden Tag": 4,
+        "Nie": 1
+    },
+    "Wie oft isst du Gemüse?": {
+        "Einmal pro Woche oder weniger": 2,
+        "2–4 Mal pro Woche": 3,
+        "Fast jeden Tag": 4,
+        "Nie": 1
+    },
+    "Welches Fett Öl verwendest du hauptsächlich zum Kochen oder Würzen?": {
+        "Olivenöl oder ungesättigte pflanzliche Öle (Sonnenblumen-, Erdnuss-, Soja-, Raps)": 1
+    },
+    "Wie oft isst du stark verarbeitete Lebensmittel (Snacks, Fertiggerichte, zuckerhaltige Getränke...)?": {
+        "Häufig": 3,
+        "Nie": 1,
+        "Selten": 2
+    },
+    "Wie oft wählst du lokale oder saisonale Produkte?": {
+        "Immer": 1,
+        "Oft": 2
+    },
+    "Ermutigen oder beeinflussen dich deine Familie oder dein Partner zu gesunder nachhaltiger Ernährung?": {
+        "Nie": 4,
+        "Oft": 2,
+        "Selten": 3,
+        "Immer": 1
+    },
+    "Ermutigen oder beeinflussen dich deine Freunde zu gesunder nachhaltiger Ernährung?": {
+        "Immer": 1,
+        "Oft": 2,
+        "Selten": 3
+    },
+    "Wo kaufst du hauptsächlich deine Lebensmittel? (maximal 2 Antworten)": {
+        "Supermarkt": 1,
+        "Direkteinkauf beim Produzenten oder Einkaufsgemeinschaft": 4,
+        "Fachgeschäfte (Bio, unverpackt usw.)": 3,
+        "Lokaler Markt": 2,
+        "Familien-/Gemeinschaftsgarten": 5
+    },
+    "Was beeinflusst deine Lebensmittelauswahl hauptsächlich? (maximal 2 Antworten)": {
+        "Gesundheitliche Vorteile": 2,
+        "Umweltauswirkungen": 3,
+        "Geschmack": 5,
+        "Bequemlichkeit / Zeitverfügbarkeit": 7,
+        "Preis": 1,
+        "Ethik (Tierschutz, Fairness)": 6
+    },
+    "Hast du eine oder mehrere der folgenden gesundheitlichen Einschränkungen?": {
+        "Hohes Cholesterin": 4,
+        "Keine": 1
+    },
+    "Wie würdest du dein körperliches Aktivitätsniveau beschreiben?": {
+        "Aktiv (regelmäßiger Sport oder Bewegung)": 1,
+        "Mäßig aktiv": 2
+    },
+    "Wie würdest du deine Mahlzeiten beschreiben?": {
+        "Ich folge einer ausgewogenen Ernährung": 1,
+        "Ich esse oft auswärts oder Fertiggerichte": 2
+    },
+    "Wie würdest du deinen Alkoholkonsum beschreiben?": {
+        "Ich trinke keinen Alkohol": 1,
+        "Mäßiger Konsum (Wein/Bier 1–2 Gläser täglich oder weniger)": 2
+    },
+    "Wie würdest du deine Schlafqualität beschreiben?": {
+        "Sehr gut – Ich schlafe regelmäßig und ausreichend": 1,
+        "Schlecht – Ich habe häufig Schlafprobleme oder Schlaflosigkeit": 3,
+        "Mittelmäßig – Ich schlafe meist gut, habe aber manchmal Schlafprobleme": 2
+    },
+    "Wie würdest du dein Stressniveau beschreiben?": {
+        "Gut bewältigbar": 1,
+        "Hoch": 2
+    },
+    "Rauchst du?": {
+        "Nein": 2,
+        "Ja": 1
+    },
+    "Weißt du, was nachhaltige Ernährungsentscheidungen sind?": {
+        "Ziemlich gut": 3,
+        "Wenig": 2,
+        "Ja": 4,
+        "Ich bin mir nicht sicher": 5
+    },
+    "Wie wichtig ist es dir, nachhaltig zu essen?": {
+        "Ziemlich wichtig": 2,
+        "Wenig wichtig": 3,
+        "Sehr wichtig": 1,
+        "Ich weiß nicht / Keine klare Meinung": 5
+    },
+    "Wie einfach ist es deiner Meinung nach, nachhaltig zu essen?": {
+        "Wenig einfach – Ich würde es gern mehr tun, aber mir fehlen Zeit, Informationen oder Produkte, oder es ist zu teuer": 3,
+        "Sehr einfach – Ich habe Zugang zu Informationen und nachhaltigen Produkten und finde es leicht, bewusste Entscheidungen zu treffen": 1,
+        "Gar nicht einfach – Ich finde es schwierig oder unvereinbar mit meinem Lebensstil und meinen Möglichkeiten": 4,
+        "Ziemlich einfach – Ich versuche es, auch wenn es manchmal kompliziert oder teuer ist": 2
+    },
+    "Wärst du bereit, deine Ernährung aus Umweltgründen umzustellen?": {
+        "Ja": 1,
+        "Kommt auf die verfügbaren Alternativen an": 3
+    }
+}

@@ -1,0 +1,14 @@
+artifact_uri: /Users/sdanhash/switchquest-xai/mlruns/195672295940122338/347ff01d260c4704a9ba9835a3bfaf5a/artifacts
+end_time: 1775830056341
+entry_point_name: ''
+experiment_id: '195672295940122338'
+lifecycle_stage: active
+run_id: 347ff01d260c4704a9ba9835a3bfaf5a
+run_name: Hierarchical_PCA_Pipeline
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1775830027204
+status: 3
+tags: []
+user_id: sdanhash

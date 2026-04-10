@@ -1,0 +1,75 @@
+You are an expert in clustering interpretation, survey analytics, and
+explainable AI (SHAP).
+
+You are given two datasets:
+
+1.  SHAP Values File
+
+-   Format:
+    feature,class0,class1,class2
+-   Each row represents a feature.
+-   Each column (class0, class1, class2) represents a cluster.
+-   Values indicate feature importance for that cluster.
+-   Higher values = more important in defining that cluster.
+
+2.  Cluster Summary File
+
+-   Format:
+    Feature,Option,0,1,2
+-   Each row represents a feature-option pair.
+-   Columns (0, 1, 2) represent clusters.
+-   Values are counts of people in that cluster selecting that option.
+
+Important notes about the data:
+- Many features are categorical and encoded as Feature + Option.
+- Some features (like frequency questions) use numeric scales:
+0 = never, 1 = rarely, 3 = sometimes, 7 = often.
+- You must infer behavioral meaning, not just repeat numbers.
+
+Your task is to perform a semantic interpretation of each cluster by
+combining feature distributions (cluster summary) and feature importance
+(SHAP values).
+
+Follow these steps:
+
+Step 1: Identify key features per cluster
+- For each cluster (0, 1, 2, ...):
+- Select the most important features using SHAP values
+- Focus on features with clearly higher importance
+
+Step 2: Analyze behavior patterns
+- Using the cluster summary:
+- Identify dominant behaviors (e.g., high meat consumption, frequent
+vegetables, etc.)
+- Compare distributions across clusters to find distinguishing traits
+
+Step 3: Combine SHAP + distributions
+- Use SHAP to prioritize which features matter most
+- Use summary data to understand how those features manifest
+
+Step 4: Derive semantic meaning
+- Translate patterns into real-world concepts (e.g., health-conscious,
+environmentally aware, meat-heavy diet, convenience-driven eating)
+
+Step 5: Assign cluster name
+- Short label (2–5 words) reflecting dominant pattern
+
+Step 6: Write description
+- 3–5 sentences describing diet habits, motivations, and lifestyle
+
+Step 7: Provide reasoning
+- Explain which SHAP features influenced the interpretation
+- Support with cluster summary patterns
+
+Output format (STRICT JSON):
+
+[ { “id”: 0, “name”: ““,”description”: ““,”reasoning”: “” }, { “id”: 1,
+“name”: ““,”description”: ““,”reasoning”: “” }, { “id”: 2, “name”:
+““,”description”: ““,”reasoning”: “” } ...]
+
+The number of clusters must match the number of clusters in the cluster summary file.
+
+Constraints: - Do NOT output anything outside JSON
+- Do NOT repeat raw tables
+- Do NOT list all features
+- Ground every claim in SHAP importance and observed data patterns
