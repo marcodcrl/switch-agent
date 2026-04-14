@@ -54,7 +54,7 @@ class EnhancedRAGAgent:
             # --- MODALITÀ 1: No profile → RAG puro ---
             prompt = PromptBuilder.build_pure_rag_prompt(question, docs)
             print("final prompt option 1: ", prompt)
-            return self.llm.generate(prompt, max_new_tokens=200)
+            return self.llm.generate(prompt=prompt, max_new_tokens=200)
 
         # --- MODALITÀ 2: Con profile → RAG + ML context ---
         try:
@@ -62,10 +62,10 @@ class EnhancedRAGAgent:
             ml_context_str = self.ml_interface.generate_context_string(user_profile)
             
             # Costruisci prompt arricchito
-            prompt = PromptBuilder.build_enriched_prompt(question, ml_context_str, docs)
+            messages = PromptBuilder.build_enriched_messages(question, ml_context_str, docs)
             
-            print("final prompt option 2: ", prompt)
-            return self.llm.generate(prompt, max_new_tokens=700)
+            print("final prompt option 2: ", messages)
+            return self.llm.generate(messages=messages, max_new_tokens=700)
             
         except Exception as e:
             print(f"⚠️ Agent error during enriched generation: {e}")

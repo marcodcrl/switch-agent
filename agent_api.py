@@ -64,7 +64,7 @@ async def ask(request: Request):
     
     answer = agent.run(question, user_profile=user_profile)
     
-    print("🤖 Agent Answer: ", answer[:100] + "..." if len(answer) > 100 else answer)
+    print("🤖 Agent Answer:\n", answer[:100] + "..." if len(answer) > 100 else answer)
     
     return {
         "answer": answer,
