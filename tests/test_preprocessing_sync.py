@@ -13,7 +13,7 @@ def test_sync():
     print("🚀 Starting Preprocessing Synchronization Test...")
     
     # 1. Load expected features
-    features_path = "/Users/sdanhash/switchquest-xai/mlruns/0/3d6154dfb8ee46eb972f01d09b3295a8/artifacts/rf_features.pkl"
+    features_path = os.getenv("SWITCH_FEATURES_PATH", os.path.join(os.getcwd(), "models/rf_features.pkl"))
     
     if not os.path.exists(features_path):
         print(f"❌ Could not find {features_path}. Skipping depth check.")

@@ -2,9 +2,10 @@ import streamlit as st
 import sys
 import os
 
-# Configura il path del tuo agente
-sys.path.append("/Users/mdecarlo/Documents/CMCC/Projects/SWITCH/switch_agent/")
-sys.path.append("/Users/sdanhash/Desktop/switch-agent/")
+# Aggiunge la root del progetto al path per permettere gli import
+project_root = os.path.dirname(os.path.abspath(__file__))
+if project_root not in sys.path:
+    sys.path.append(project_root)
 from llm.llm_loader import LocalLLM
 from rag.agent import RAGAgent
 

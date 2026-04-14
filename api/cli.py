@@ -9,8 +9,10 @@ os.environ["TOKENIZERS_PARALLELISM"] = "false"
 import torch
 torch.set_num_threads(1)
 
-import sys
-sys.path.append("/Users/mdecarlo/Documents/CMCC/Projects/SWITCH/switch_agent/")
+# Aggiunge la root del progetto al path
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if project_root not in sys.path:
+    sys.path.append(project_root)
 
 from llm.llm_loader import LocalLLM
 from rag.agent import RAGAgent

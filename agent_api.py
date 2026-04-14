@@ -8,9 +8,11 @@ from pydantic import BaseModel, Field
 from typing import Optional, Dict, Any
 
 from llm.llm_loader import LocalLLM
-import sys
-sys.path.append("/Users/mdecarlo/Documents/CMCC/Projects/SWITCH/switch_agent/rag/")
-sys.path.append("/Users/sdanhash/Desktop/switch-agent/rag/")
+# Aggiunge la root del progetto al path
+import os
+project_root = os.path.dirname(os.path.abspath(__file__))
+if project_root not in sys.path:
+    sys.path.append(project_root)
 from rag.enhanced_agent import EnhancedRAGAgent
 
 app = FastAPI()
