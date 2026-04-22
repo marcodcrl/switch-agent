@@ -54,7 +54,7 @@ class EnhancedRAGAgent:
             # --- MODALITÀ 1: No profile → RAG puro ---
             prompt = PromptBuilder.build_pure_rag_prompt(question, docs)
             print("final prompt option 1: ", prompt)
-            return self.llm.generate(prompt=prompt, max_new_tokens=200)
+            return self.llm.generate(prompt=prompt, max_new_tokens=700)
 
         # --- MODALITÀ 2: Con profile → RAG + ML context ---
         try:
@@ -71,4 +71,4 @@ class EnhancedRAGAgent:
             print(f"⚠️ Agent error during enriched generation: {e}")
             # Fallback a RAG standard
             prompt = PromptBuilder.build_pure_rag_prompt(question, docs)
-            return self.llm.generate(prompt, max_new_tokens=200)
+            return self.llm.generate(prompt, max_new_tokens=700)
