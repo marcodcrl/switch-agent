@@ -4,3 +4,4 @@ __pycache__/
 qdrant_db/
 data/docstore.jsonl
 .env
+.ipynb_checkpoints
