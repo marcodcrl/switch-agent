@@ -1,0 +1,17 @@
+torch
+transformers
+langchain
+langchain-community
+langchain-text-splitters
+qdrant-client
+langchain-qdrant
+rank_bm25
+pymupdf
+requests
+sentence-transformers
+pandas
+numpy
+joblib
+fastapi
+uvicorn
+streamlit
