@@ -37,6 +37,7 @@ class LocalLLM:
             ),
             return_tensors="pt",
         )
+        inputs.to(self.device)
 
         outputs = self.model.generate(
             input_ids=inputs["input_ids"],

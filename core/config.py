@@ -16,7 +16,7 @@ KB_SOURCE_DIR = os.path.join(BASE_DIR, "data", "knowledge_base")
 # Chunk corpus persisted at ingest time so BM25Retriever can be rebuilt at
 # app start-up without touching the Qdrant client.
 DOCSTORE_PATH = os.path.join(BASE_DIR, "data", "docstore.jsonl")
-
+#TOKEN# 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
 CHUNK_SIZE = 800
 CHUNK_OVERLAP = 100
 
@@ -28,8 +28,8 @@ RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 RERANK_TOP_N = 5
 
 # ---------------- LLM ----------------
-LLM_MODEL_NAME = "microsoft/Phi-4-mini-instruct" # "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
-DEVICE = "cpu"
+LLM_MODEL_NAME = "microsoft/Phi-4-mini-instruct"#"aaditya/Llama3-OpenBioLLM-70B"#"google/gemma-4-31B-it" # "meta-llama/Llama-3.3-70B-Instruct" # "microsoft/Phi-4-mini-instruct" # "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+DEVICE = "cuda"
 
 # Max prior chat turns (user+assistant messages) kept when building a prompt.
 # Keeps multi-turn conversations from growing unbounded into the LLM's

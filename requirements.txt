@@ -1,6 +1,6 @@
-torch
-torchvision
-transformers
+transformers==4.49.0
+sentence-transformers==3.3.1
+accelerate==1.1.1
 langchain
 langchain-community
 langchain-text-splitters
@@ -9,7 +9,6 @@ langchain-qdrant
 rank_bm25
 pymupdf
 requests
-sentence-transformers
 pandas
 numpy
 joblib
