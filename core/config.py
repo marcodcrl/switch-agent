@@ -26,6 +26,11 @@ BM25_K = 20
 ENSEMBLE_WEIGHTS = (0.6, 0.4)  # [dense, bm25]
 RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 RERANK_TOP_N = 5
+# Minimum cross-encoder relevance score to include a chunk in the LLM context.
+# Scores are in roughly (-inf, +inf); 0.0 is a reasonable starting threshold
+# that drops clearly irrelevant results while keeping genuinely relevant ones.
+# Set to None to disable filtering entirely.
+RAG_SIMILARITY_THRESHOLD = 0.0
 
 # ---------------- LLM ----------------
 LLM_MODEL_NAME = "microsoft/Phi-4-mini-instruct"#"aaditya/Llama3-OpenBioLLM-70B"#"google/gemma-4-31B-it" # "meta-llama/Llama-3.3-70B-Instruct" # "microsoft/Phi-4-mini-instruct" # "TinyLlama/TinyLlama-1.1B-Chat-v1.0"

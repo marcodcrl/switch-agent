@@ -37,6 +37,7 @@ from core.config import (
     ENSEMBLE_WEIGHTS,
     RERANK_TOP_N,
     RERANKER_MODEL,
+    RAG_SIMILARITY_THRESHOLD,
 )
 
 
@@ -143,9 +144,16 @@ def load_vectorstore():
     return build_hybrid_retriever()
 
 
-def retrieve_context(retriever, query, k=5):
-    """Run the hybrid+reranked retriever and return up to k documents."""
+def retrieve_context(retriever, query, k=5, threshold=RAG_SIMILARITY_THRESHOLD):
+    """Run the hybrid+reranked retriever and return up to k documents.
+
+    If `threshold` is set, only documents whose cross-encoder relevance_score
+    meets or exceeds it are returned — prevents low-quality matches from
+    polluting the LLM context.
+    """
     docs = retriever.invoke(query)
+    if threshold is not None:
+        docs = [d for d in docs if d.metadata.get("relevance_score", float("-inf")) >= threshold]
     return docs[:k]
 
 
