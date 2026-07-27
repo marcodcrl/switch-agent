@@ -16,7 +16,14 @@ import streamlit as st
 
 from agents.pandas_agent import PandasAgent
 from agents.planner import PlannerAgent
-from core.config import DEVICE, DEFAULT_MLFLOW_RUN_ID, LLM_MODEL_NAME, MLRUNS_DIR
+from core.config import (
+    DEFAULT_MLFLOW_RUN_ID,
+    LLM_REPO_ID,
+    LLM_GGUF_FILENAME,
+    LLM_CTX_SIZE,
+    LLM_GPU_LAYERS,
+    MLRUNS_DIR,
+)
 from llm.loader import LocalLLM
 from rag.agent import EnhancedRAGAgent
 
@@ -29,7 +36,12 @@ st.markdown("Chat with the RAG-based AI agent")
 @st.cache_resource
 def load_agent():
     with st.spinner("🚀 Loading AI model..."):
-        llm = LocalLLM(model_name=LLM_MODEL_NAME, device=DEVICE)
+        llm = LocalLLM(
+            repo_id=LLM_REPO_ID,
+            filename=LLM_GGUF_FILENAME,
+            n_ctx=LLM_CTX_SIZE,
+            n_gpu_layers=LLM_GPU_LAYERS,
+        )
         rag_agent = EnhancedRAGAgent(
             llm,
             enable_ml_context=True,

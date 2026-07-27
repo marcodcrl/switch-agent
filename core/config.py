@@ -32,9 +32,13 @@ RERANK_TOP_N = 5
 # Set to None to disable filtering entirely.
 RAG_SIMILARITY_THRESHOLD = 0.0
 
-# ---------------- LLM ----------------
-LLM_MODEL_NAME = "microsoft/Phi-4-mini-instruct"#"aaditya/Llama3-OpenBioLLM-70B"#"google/gemma-4-31B-it" # "meta-llama/Llama-3.3-70B-Instruct" # "microsoft/Phi-4-mini-instruct" # "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
-DEVICE = "cuda"
+# ---------------- LLM (llama.cpp GGUF, auto-downloaded from HF) ----------------
+LLM_REPO_ID = "bartowski/microsoft_Phi-4-mini-instruct-GGUF"
+LLM_GGUF_FILENAME = "microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"
+LLM_CTX_SIZE = 4096
+# -1 offloads all layers to GPU; requires llama-cpp-python built with CUDA
+# support (see requirements.txt). Use 0 to force CPU-only.
+LLM_GPU_LAYERS = -1
 
 # Max prior chat turns (user+assistant messages) kept when building a prompt.
 # Keeps multi-turn conversations from growing unbounded into the LLM's

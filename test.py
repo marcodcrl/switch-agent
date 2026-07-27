@@ -1,29 +1,29 @@
 import time
-import torch
-from transformers import pipeline
 
-model_id = "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
-model_id = "Qwen/Qwen1.5-0.5B-Chat"
-model_id = "meta-llama/Llama-2-7b-chat-hf"
+from llama_cpp import Llama
+
+repo_id, filename = "TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF", "*Q4_K_M.gguf"
+repo_id, filename = "Qwen/Qwen1.5-0.5B-Chat-GGUF", "*q4_k_m.gguf"
+repo_id, filename = "TheBloke/Llama-2-7B-Chat-GGUF", "*Q4_K_M.gguf"
+
+n_gpu_layers = -1  # -1 offloads all layers to GPU (requires a CUDA build of llama-cpp-python)
 
 # ----------------------------
-# 1. Create pipeline
+# 1. Load model
 # ----------------------------
-pipe = pipeline(
-    "text-generation",
-    model=model_id,
-    device=0 if torch.cuda.is_available() else -1
+llm = Llama.from_pretrained(
+    repo_id=repo_id,
+    filename=filename,
+    n_ctx=4096,
+    n_gpu_layers=n_gpu_layers,
+    verbose=False,
 )
 
 # ----------------------------
-# 2. Check GPU status
+# 2. Check GPU offload status
 # ----------------------------
 print("\n=== GPU CHECK ===")
-print("CUDA available:", torch.cuda.is_available())
-
-if torch.cuda.is_available():
-    print("GPU:", torch.cuda.get_device_name(0))
-    print("Memory allocated:", torch.cuda.memory_allocated() / 1024**3, "GB")
+print("n_gpu_layers requested:", n_gpu_layers, "(all)" if n_gpu_layers == -1 else "")
 
 # ----------------------------
 # 3. Proper TinyLlama prompt format
@@ -33,21 +33,13 @@ prompt = "### User:\nWho are you?\n\n### Assistant:\n"
 # ----------------------------
 # 4. Run inference with timing
 # ----------------------------
-if torch.cuda.is_available():
-    torch.cuda.synchronize()
-
 start = time.time()
 
-out = pipe(
+out = llm(
     prompt,
-    max_new_tokens=100,
-    do_sample=True,
+    max_tokens=100,
     temperature=0.7,
-    return_full_text=False
 )
-
-if torch.cuda.is_available():
-    torch.cuda.synchronize()
 
 end = time.time()
 
@@ -55,7 +47,8 @@ end = time.time()
 # 5. Print output
 # ----------------------------
 print("\n=== OUTPUT ===")
-print(out[0]["generated_text"])
+generated_text = out["choices"][0]["text"]
+print(generated_text)
 
 # ----------------------------
 # 6. Performance metrics
@@ -65,9 +58,7 @@ elapsed = end - start
 print("\n=== PERF ===")
 print("Time (s):", elapsed)
 
-# rough token estimate
-text = out[0]["generated_text"]
-approx_tokens = len(text.split())
+approx_tokens = out["usage"]["completion_tokens"]
 
 print("Approx tokens:", approx_tokens)
 print("Tokens/sec:", approx_tokens / elapsed)

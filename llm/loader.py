@@ -1,57 +1,37 @@
-import torch
-from transformers import AutoTokenizer, AutoModelForCausalLM
+from llama_cpp import Llama
 
 
 class LocalLLM:
-    """Thin wrapper around a local HuggingFace causal LM for chat-style generation."""
+    """Thin wrapper around a local llama.cpp GGUF model for chat-style generation."""
 
-    def __init__(self, model_name="TinyLlama/TinyLlama-1.1B-Chat-v1.0", device="cpu"):
-        self.device = torch.device(device)
-
-        print(f"Loading {model_name}...")
-        self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-
-        self.model = AutoModelForCausalLM.from_pretrained(
-            model_name,
-            torch_dtype=torch.float32,
-            low_cpu_mem_usage=True,
+    def __init__(
+        self,
+        repo_id="TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF",
+        filename="*Q4_K_M.gguf",
+        n_ctx=4096,
+        n_gpu_layers=-1,
+    ):
+        print(f"Loading {repo_id} ({filename})...")
+        self.model = Llama.from_pretrained(
+            repo_id=repo_id,
+            filename=filename,
+            n_ctx=n_ctx,
+            n_gpu_layers=n_gpu_layers,
+            verbose=False,
         )
-        self.model.to(self.device)
-        self.model.eval()
-
-        # Ensure a pad token exists (critical for LLaMA-style models)
-        if self.tokenizer.pad_token is None:
-            self.tokenizer.pad_token = self.tokenizer.eos_token
 
     def generate(self, messages, max_new_tokens=150):
         """Generate a reply for a chat-messages list: [{"role", "content"}, ...].
 
         `messages` is the single, consistent prompt shape used everywhere in
-        this app — see rag.prompts.build_messages.
+        this app — see rag.prompts.build_messages. llama.cpp applies the
+        GGUF's own chat template internally, so no tokenizer/template
+        handling is needed here.
         """
-        inputs = self.tokenizer(
-            self.tokenizer.apply_chat_template(
-                messages,
-                tokenize=False,
-                add_generation_prompt=True,
-            ),
-            return_tensors="pt",
-        )
-        inputs.to(self.device)
-
-        outputs = self.model.generate(
-            input_ids=inputs["input_ids"],
-            attention_mask=inputs.get("attention_mask"),
-            max_new_tokens=max_new_tokens,
-            do_sample=True,
+        result = self.model.create_chat_completion(
+            messages=messages,
+            max_tokens=max_new_tokens,
             temperature=0.1,
             top_p=0.9,
-            pad_token_id=self.tokenizer.pad_token_id,
-            eos_token_id=self.tokenizer.eos_token_id,
         )
-
-        response = self.tokenizer.decode(
-            outputs[0][inputs["input_ids"].shape[1]:],
-            skip_special_tokens=True,
-        )
-        return response.strip()
+        return result["choices"][0]["message"]["content"].strip()

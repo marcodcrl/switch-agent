@@ -1,6 +1,7 @@
-transformers==4.49.0
+# CUDA-enabled build: CMAKE_ARGS="-DGGML_CUDA=on" pip install llama-cpp-python
+# (plain `pip install llama-cpp-python` builds CPU-only wheels)
+llama-cpp-python
 sentence-transformers==3.3.1
-accelerate==1.1.1
 langchain
 langchain-community
 langchain-text-splitters
