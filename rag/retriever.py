@@ -13,17 +13,18 @@ signatures so `rag/agent.py` doesn't need to change.
 import json
 import os
 
-from langchain_core.documents import Document
+from langchain_core.documents import BaseDocumentCompressor, Document
 from langchain_core.embeddings import Embeddings
+from pydantic import ConfigDict
 from sentence_transformers import SentenceTransformer
 
 from langchain.retrievers.ensemble import EnsembleRetriever
 from langchain.retrievers.contextual_compression import (
     ContextualCompressionRetriever,
 )
-from langchain.retrievers.document_compressors import CrossEncoderReranker
 from langchain_community.retrievers import BM25Retriever
 from langchain_community.cross_encoders import HuggingFaceCrossEncoder
+from langchain_community.cross_encoders.base import BaseCrossEncoder
 from langchain_qdrant import QdrantVectorStore
 from qdrant_client import QdrantClient
 
@@ -59,6 +60,36 @@ class CustomEmbeddings(Embeddings):
         return self.model.encode([text])[0].tolist()
 
 
+class ScoringCrossEncoderReranker(BaseDocumentCompressor):
+    """Reorders documents by cross-encoder relevance, like langchain's
+    CrossEncoderReranker, but also writes the score onto each document's
+    metadata as "relevance_score".
+
+    langchain's own CrossEncoderReranker computes the scores, sorts by them,
+    and then discards them -- the returned Documents carry no trace of the
+    score. That silently breaks retrieve_context()'s threshold filtering
+    below: `d.metadata.get("relevance_score", float("-inf"))` always falls
+    back to -inf, so every document fails the `>= threshold` check and
+    retrieve_context() returns an empty list no matter how relevant the
+    results actually are.
+    """
+
+    model: BaseCrossEncoder
+    top_n: int = 3
+
+    model_config = ConfigDict(arbitrary_types_allowed=True, extra="forbid")
+
+    def compress_documents(self, documents, query, callbacks=None):
+        documents = list(documents)
+        if not documents:
+            return documents
+        scores = self.model.score([(query, doc.page_content) for doc in documents])
+        for doc, score in zip(documents, scores):
+            doc.metadata["relevance_score"] = float(score)
+        ranked = sorted(documents, key=lambda d: d.metadata["relevance_score"], reverse=True)
+        return ranked[: self.top_n]
+
+
 # Cross-encoder is expensive to load (downloads + initializes a transformer
 # model) so it's kept as a process-wide singleton instead of reloading it
 # every time a retriever is built.
@@ -69,7 +100,7 @@ def _get_reranker(top_n=RERANK_TOP_N):
     global _cross_encoder
     if _cross_encoder is None:
         _cross_encoder = HuggingFaceCrossEncoder(model_name=RERANKER_MODEL)
-    return CrossEncoderReranker(model=_cross_encoder, top_n=top_n)
+    return ScoringCrossEncoderReranker(model=_cross_encoder, top_n=top_n)
 
 
 def load_vector_client() -> QdrantClient:

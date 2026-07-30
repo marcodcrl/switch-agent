@@ -5,7 +5,7 @@ Run from the project root with:
 """
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -79,21 +79,29 @@ async def ask(request: Request):
         data = await request.json()
         print(f"📥 Received payload: {data}")
     except Exception as e:
-        return {"error": f"Invalid JSON: {str(e)}"}, 400
+        # NOTE: `return {...}, 400` looks like a Flask-style (body, status)
+        # tuple but FastAPI doesn't special-case that -- it JSON-serializes
+        # the whole tuple as the body and still responds 200. HTTPException
+        # is the actual way to set a non-200 status.
+        raise HTTPException(status_code=400, detail=f"Invalid JSON: {e}")
 
     question = data.get("question") or data.get("text")
     user_profile = data.get("user_profile")
     conversation_id = data.get("conversation_id")
 
     if not question:
-        return {"error": "Missing 'question' or 'text' field"}, 422
+        raise HTTPException(status_code=422, detail="Missing 'question' or 'text' field")
 
     print(f"👤 User Profile: {user_profile is not None}")
     print(f"💬 Conversation: {conversation_id!r}")
 
     history = _conversations.get(conversation_id) if conversation_id is not None else None
 
-    result = agent.run(question, user_profile=user_profile, history=history, return_sources=True)
+    try:
+        result = agent.run(question, user_profile=user_profile, history=history, return_sources=True)
+    except Exception as e:
+        print(f"🔥 Agent failed: {e}")
+        raise HTTPException(status_code=500, detail="The agent failed to produce an answer.")
     answer = result["answer"]
     sources = result["sources"]
 

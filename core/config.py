@@ -16,7 +16,6 @@ KB_SOURCE_DIR = os.path.join(BASE_DIR, "data", "knowledge_base")
 # Chunk corpus persisted at ingest time so BM25Retriever can be rebuilt at
 # app start-up without touching the Qdrant client.
 DOCSTORE_PATH = os.path.join(BASE_DIR, "data", "docstore.jsonl")
-#TOKEN# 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
 CHUNK_SIZE = 800
 CHUNK_OVERLAP = 100
 

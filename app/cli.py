@@ -93,5 +93,7 @@ if __name__ == "__main__":
             print("\nExiting...")
             break
         except Exception as e:
+            # A single bad question (LLM error, retrieval failure, etc.)
+            # shouldn't kill the whole REPL session -- report it and let
+            # the user keep going.
             print(f"Error: {e}")
-            break

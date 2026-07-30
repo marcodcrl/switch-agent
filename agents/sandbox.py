@@ -11,6 +11,7 @@ boundary -- it still runs as the same OS user. Don't point it at sensitive
 data and don't expose it to untrusted/internet callers.
 """
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -114,6 +115,8 @@ def run_code(code: str, csv_path: str, timeout: int = 10) -> ExecResult:
         )
     except subprocess.TimeoutExpired:
         return ExecResult(ok=False, error=f"Code timed out after {timeout}s", timed_out=True)
+    finally:
+        os.remove(script_path)
 
     if proc.returncode != 0:
         # Crashed before it could print clean JSON (e.g. a SyntaxError in
