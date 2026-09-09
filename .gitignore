@@ -5,3 +5,6 @@ qdrant_db/
 data/docstore.jsonl
 .env
 .ipynb_checkpoints
+
+# CSVs uploaded through POST /datasets at runtime
+data/uploads/

@@ -127,6 +127,7 @@ class PandasAgent:
                     "extracted_code": code,
                     "success": exec_result.ok,
                     "result": exec_result.result if exec_result.ok else None,
+                    "printed": exec_result.printed if exec_result.ok else "",
                     "error": exec_result.error if not exec_result.ok else None,
                 },
             })
@@ -137,6 +138,12 @@ class PandasAgent:
                     "success": True,
                     "code": code,
                     "result": exec_result.result,
+                    # What the snippet printed, or the printed form of
+                    # `result` as rendered inside the sandbox. `answer` is the
+                    # user-facing string; `output` is the verbatim one, which
+                    # is what an automated grader should compare.
+                    "output": exec_result.printed,
+                    "stdout": exec_result.stdout,
                     "dataset": dataset_name,
                     "steps": steps,
                 }
@@ -146,6 +153,8 @@ class PandasAgent:
             "answer": f"I couldn't compute an answer after {self.max_retries} attempts. Last error: {last_output['error']}",
             "success": False,
             "code": last_output["extracted_code"],
+            "error": last_output["error"],
+            "output": "",
             "dataset": dataset_name,
             "steps": steps,
         }

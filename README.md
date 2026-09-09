@@ -49,10 +49,93 @@ agent = EnhancedRAGAgent(
 
 6- To run the machine learning experiments, use this repo: https://github.com/marcodcrl/switchquest-xai.git and checkout to branch "en_version"
 
+## Querying the pandas agent directly
+
+`/ask` routes each question through the planner, which decides between RAG and
+the pandas agent. Sometimes you want the pandas agent on its own — to evaluate
+it, or to run a known-tabular question without paying for a routing call. These
+endpoints do that:
+
+| Endpoint | What it does |
+|---|---|
+| `POST /agents/pandas/solve` | write pandas for one question, run it, return the code and exactly what it printed |
+| `POST /agents/pandas/batch` | the same, for a list of questions |
+| `GET /datasets` | CSVs the pandas agent can be pointed at |
+| `POST /datasets` | register one, by server path or by uploading its contents inline |
+| `DELETE /datasets/{name}` | unregister one |
+
+```bash
+curl -X POST localhost:8001/agents/pandas/solve \
+  -H 'Content-Type: application/json' \
+  -d '{"question": "How many rows does the dataset contain?"}'
+```
+
+```jsonc
+{ "ok": true,
+  "code": "result = len(df)",
+  "output": "1657",
+  "answer": "1657",
+  "attempts": 1,
+  "model": "bartowski/microsoft_Phi-4-mini-instruct-GGUF/…Q4_K_M.gguf",
+  "elapsed_ms": 8123.4,
+  "error": null }
+```
+
+`output` is the verbatim printed form of the answer, rendered inside the sandbox
+while the value was still a real DataFrame/Series — so a table comes back the
+way pandas prints it, not as the records dict `answer` carries for a
+non-scalar. `attempts` counts the fix-and-retry rounds; pass
+`include_attempts: true` for the code and error of each one. Code that never
+runs returns `ok: false` with the last error rather than a 500, so a caller
+scoring many questions gets a record for every one.
+
+Registering a dataset does **not** copy it into `data/datasets/`, so it never
+changes `dataset_summary()` and the planner's routing behind `/ask` stays
+exactly as it was. Set `ALLOW_LOCAL_PATHS=0` to refuse dataset references by
+path and accept only registered names.
+
+### Benchmarking
+
+These endpoints are what the **switch-pandas-benchmark** repo drives: 105 pandas
+questions (Easy/Medium/Hard) about the survey dataset, graded against verified
+expected answers. Start this API on port 8001 and run `python3 evaluate.py`
+there.
+
+```bash
+python -m unittest discover tests   # API + sandbox tests, model stubbed out
+```
+
+## Sandbox notes
+
+Generated code runs in a separate subprocess with a hard timeout and a
+restricted set of builtins (`agents/sandbox.py`). Three things are worth
+knowing, all of them surfaced by running the benchmark:
+
+- **One namespace, not two.** The snippet is exec'd with a single globals dict.
+  With separate globals/locals, a comprehension body cannot see names the
+  snippet itself defined — `scores = {...}` followed by
+  `{k: scores[k] for k in ...}` raised `NameError`. Generated code hits that
+  shape constantly.
+- **Imports are allow-listed, not removed.** Dropping `__import__` entirely also
+  breaks pandas: several operations import lazily from the calling frame
+  (`Timestamp.strftime` pulls in `_strptime`/`locale`) and failed with
+  `KeyError: '__import__'`. `_ALLOWED_IMPORT_ROOTS` permits the stdlib and data
+  modules pandas reaches for; `import os` still raises `ImportError`.
+- **`ast` is in scope.** Several columns in the survey data hold stringified
+  Python lists (`"['Never']"`), so `ast.literal_eval` is needed to answer
+  anything about the multi-select questions. The system prompt says so too.
+
+With those in place all 105 benchmark reference solutions run in the sandbox and
+print byte-identical output, so a failed benchmark task is the model's doing and
+not the harness's.
+
 ## Project layout
 
 ```
 app/        entry points: api.py (FastAPI), cli.py (REPL), streamlit_app.py
+agents/     pandas code agent (pandas_agent.py), planner (planner.py),
+            prompts (prompts.py) and the subprocess sandbox (sandbox.py)
+tests/      API + sandbox tests (model stubbed, no GPU needed)
 core/       shared config (core/config.py)
 ingestion/  knowledge base ingestion (ingestion/ingest.py)
 llm/        local LLM loader + prompt templates
