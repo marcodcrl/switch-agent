@@ -1,10 +1,16 @@
-"""Tests for app/api.py, with the LLM and the RAG stack stubbed out.
+"""Tests for app/api.py, with the model and the retrieval backends stubbed.
 
-Importing app.api normally loads a GGUF model and the whole retrieval stack
-(Qdrant, sentence-transformers, MLflow). None of that is needed to check that
-the pandas endpoints honour their contract, so both are replaced with stubs
-before the import. Everything else -- the dataset registry, PandasAgent's
-generate/execute/retry loop, the real sandbox subprocess -- is the actual code.
+Importing app.api normally loads a GGUF model, an on-disk Qdrant store,
+sentence-transformers and MLflow. None of that is needed to check that the
+endpoints honour their contracts, so the stubs go in before the import:
+
+    llama_cpp / llm.loader   -> a model that returns a canned reply
+    rag.retriever            -> a fixed, pre-scored corpus
+    rag.personalization      -> a no-op MLInterface
+
+Everything else is the real code: the dataset registry, PandasAgent's
+generate/execute/retry loop, the actual sandbox subprocess, and the real
+EnhancedRAGAgent (only its retriever is fake).
 
     python -m unittest discover tests
 """
@@ -44,17 +50,80 @@ _loader.LocalLLM = StubLLM
 sys.modules["llm.loader"] = _loader
 
 
-class StubRAGAgent:
-    def __init__(self, *args, **kwargs):
+# --- a fake corpus, already reranked, with known scores -------------------
+# Scores descend past the configured threshold (0.0) so the tests can tell
+# "the threshold removed this" apart from "retrieval found nothing".
+_SCORES = [5.0, 4.0, 3.0, 2.0, 1.0, -1.0, -2.0, -3.0]
+
+
+class FakeDoc:
+    def __init__(self, content, metadata):
+        self.page_content = content
+        self.metadata = dict(metadata)
+
+
+CORPUS = [
+    FakeDoc(
+        f"Chunk {i} about sustainable diets and carbon footprint.",
+        {
+            "id": f"uuid-{i}",
+            "source": f"/kb/paper{(i % 3) + 1}.pdf",
+            "page": i,
+            "title": f"Paper {(i % 3) + 1}",
+            "relevance_score": score,
+        },
+    )
+    for i, score in enumerate(_SCORES)
+]
+
+
+class FakeCompressor:
+    """Stands in for ScoringCrossEncoderReranker -- only `top_n` matters."""
+
+    def __init__(self, top_n):
+        self.top_n = top_n
+
+
+class FakeRetriever:
+    """Stands in for the ContextualCompressionRetriever."""
+
+    def __init__(self, top_n=5):
+        self.base_compressor = FakeCompressor(top_n)
+
+
+def fake_retrieve_context(retriever, query, k=5, threshold=0.0):
+    """Mirrors the real one: rerank cut-off, then threshold, then k."""
+    top_n = getattr(getattr(retriever, "base_compressor", None), "top_n", 5)
+    docs = [FakeDoc(d.page_content, d.metadata) for d in CORPUS[:top_n]]
+    if threshold is not None:
+        docs = [d for d in docs
+                if d.metadata.get("relevance_score", float("-inf")) >= threshold]
+    return docs[:k]
+
+
+_retriever_mod = types.ModuleType("rag.retriever")
+_retriever_mod.retrieve_context = fake_retrieve_context
+_retriever_mod.load_vectorstore = lambda: FakeRetriever()
+_retriever_mod.get_corpus_size = lambda *a, **k: len(CORPUS)
+_retriever_mod.format_sources = lambda docs: [
+    {"content": d.page_content, "source": d.metadata.get("source"), "metadata": d.metadata}
+    for d in docs
+]
+sys.modules["rag.retriever"] = _retriever_mod
+
+
+class StubMLInterface:
+    def __init__(self, enable_ml_context=True, mlruns_path=None, run_id=None):
+        self.enable_ml_context = enable_ml_context
         self.enricher = None
 
-    def answer(self, *args, **kwargs):
-        return {"answer": "", "sources": []}
+    def generate_context_string(self, profile):
+        return f"profile: {profile}"
 
 
-_rag = types.ModuleType("rag.agent")
-_rag.EnhancedRAGAgent = StubRAGAgent
-sys.modules["rag.agent"] = _rag
+_personalization = types.ModuleType("rag.personalization")
+_personalization.MLInterface = StubMLInterface
+sys.modules["rag.personalization"] = _personalization
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -67,6 +136,10 @@ SAMPLE_CSV = ROOT / "data" / "datasets" / "unified_surveys.csv"
 
 def set_reply(code: str):
     StubLLM.reply = f"```python\n{code}\n```"
+
+
+def set_raw(text: str):
+    StubLLM.reply = text
 
 
 class TestMeta(unittest.TestCase):
@@ -209,6 +282,139 @@ class TestSandboxFixes(unittest.TestCase):
         r = self._run("while True:\n    pass")
         self.assertFalse(r.ok)
         self.assertTrue(r.timed_out)
+
+
+class TestRagConfig(unittest.TestCase):
+    def test_reports_the_retrieval_knobs(self):
+        body = client.get("/agents/rag/config").json()
+        self.assertEqual(body["rerank_top_n"], 5)
+        self.assertEqual(body["ensemble_weights"], [0.6, 0.4])
+        self.assertEqual(body["similarity_threshold"], 0.0)
+        self.assertGreater(body["corpus_size"], 0)
+
+    def test_answer_top_k_is_below_rerank_top_n(self):
+        # The agent folds fewer chunks into the prompt than the reranker
+        # returns. Surfacing both stops a recall@5 being read as if the LLM
+        # had seen 5 chunks.
+        body = client.get("/agents/rag/config").json()
+        self.assertLess(body["answer_top_k"], body["rerank_top_n"])
+
+    def test_lists_chunks_per_source(self):
+        sources = client.get("/agents/rag/config").json()["sources"]
+        self.assertTrue(sources)
+        self.assertIn("chunks", sources[0])
+
+
+class TestRagRetrieve(unittest.TestCase):
+    def post(self, **body):
+        return client.post("/agents/rag/retrieve", json={"question": "q", **body}).json()
+
+    def test_applies_the_configured_threshold(self):
+        b = self.post(top_k=8)
+        self.assertEqual(b["before_threshold"], 8)
+        self.assertEqual(b["dropped_by_threshold"], 3)   # the negative scores
+        self.assertEqual(b["retrieved"], 5)
+        self.assertFalse(b["empty_context"])
+
+    def test_explicit_null_threshold_disables_filtering(self):
+        b = self.post(top_k=8, threshold=None)
+        self.assertIsNone(b["threshold"])
+        self.assertEqual(b["dropped_by_threshold"], 0)
+        self.assertEqual(b["retrieved"], 8)
+
+    def test_high_threshold_reports_empty_context(self):
+        b = self.post(top_k=8, threshold=99.0)
+        self.assertEqual(b["retrieved"], 0)
+        self.assertTrue(b["empty_context"])
+        self.assertEqual(b["dropped_by_threshold"], 8)
+
+    def test_top_k_widens_the_reranker_beyond_its_configured_cutoff(self):
+        # RERANK_TOP_N is 5; without widening, a top_k of 8 would silently
+        # be a top_k of 5 and recall@8 would be a lie.
+        self.assertEqual(self.post(top_k=8, threshold=None)["retrieved"], 8)
+
+    def test_reranker_cutoff_is_restored_afterwards(self):
+        before = api.rag_agent.vectorstore.base_compressor.top_n
+        self.post(top_k=8)
+        self.assertEqual(api.rag_agent.vectorstore.base_compressor.top_n, before)
+
+    def test_chunks_carry_stable_labels_and_scores(self):
+        chunk = self.post(top_k=3)["chunks"][0]
+        self.assertEqual(chunk["rank"], 1)
+        self.assertEqual(chunk["source"], "paper1.pdf")    # basename, not a path
+        self.assertIn("page", chunk)
+        self.assertEqual(chunk["relevance_score"], 5.0)
+        self.assertIn("content", chunk)
+
+    def test_scores_descend(self):
+        scores = [c["relevance_score"] for c in self.post(top_k=5)["chunks"]]
+        self.assertEqual(scores, sorted(scores, reverse=True))
+
+    def test_include_content_false_omits_the_text(self):
+        chunk = self.post(top_k=1, include_content=False)["chunks"][0]
+        self.assertNotIn("content", chunk)
+        self.assertIn("chars", chunk)
+
+    def test_no_llm_call_is_made(self):
+        api.llm.calls.clear()
+        self.post(top_k=3)
+        self.assertEqual(api.llm.calls, [], "retrieval must not invoke the model")
+
+
+class TestRagAnswer(unittest.TestCase):
+    def setUp(self):
+        set_raw("Plant-rich diets lower dietary carbon footprints.")
+
+    def tearDown(self):
+        StubLLM.reply = "```python\nresult = len(df)\n```"
+        api._conversations.clear()
+
+    def test_answers_with_the_agents_own_top_k(self):
+        b = client.post("/agents/rag/answer", json={"question": "why eat less red meat?"}).json()
+        self.assertTrue(b["ok"])
+        self.assertEqual(b["answer"], "Plant-rich diets lower dietary carbon footprints.")
+        self.assertEqual(b["top_k"], 3)
+        self.assertEqual(len(b["chunks"]), 3)
+        self.assertFalse(b["empty_context"])
+        self.assertIn("model", b)
+        self.assertGreaterEqual(b["elapsed_ms"], 0)   # stubs are instant
+
+    def test_top_k_override(self):
+        b = client.post("/agents/rag/answer",
+                        json={"question": "q", "top_k": 5}).json()
+        self.assertEqual(len(b["chunks"]), 5)
+
+    def test_prompt_is_withheld_unless_asked_for(self):
+        b = client.post("/agents/rag/answer", json={"question": "q"}).json()
+        self.assertIsNone(b["prompt"])
+        b = client.post("/agents/rag/answer",
+                        json={"question": "q", "include_prompt": True}).json()
+        self.assertEqual(b["prompt"][0]["role"], "system")
+        self.assertIn("Context:", b["prompt"][-1]["content"])
+
+    def test_user_profile_reaches_the_prompt(self):
+        b = client.post("/agents/rag/answer", json={
+            "question": "q", "user_profile": {"age": 40}, "include_prompt": True,
+        }).json()
+        self.assertTrue(b["ml_context_used"])
+        self.assertIn("profile:", b["prompt"][0]["content"])
+
+    def test_conversation_history_is_shared_with_ask(self):
+        client.post("/agents/rag/answer",
+                    json={"question": "first", "conversation_id": "c1"})
+        self.assertEqual(len(api._conversations["c1"]), 2)
+        b = client.post("/agents/rag/answer",
+                        json={"question": "second", "conversation_id": "c1",
+                              "include_prompt": True}).json()
+        roles = [m["role"] for m in b["prompt"]]
+        self.assertIn("assistant", roles, "prior turns should be in the prompt")
+        self.assertEqual(len(api._conversations["c1"]), 4)
+
+    def test_routing_is_bypassed(self):
+        # /ask would ask the model which tool to use first; this must not.
+        api.llm.calls.clear()
+        client.post("/agents/rag/answer", json={"question": "q"})
+        self.assertEqual(len(api.llm.calls), 1, "exactly one generation, no router call")
 
 
 if __name__ == "__main__":

@@ -105,6 +105,80 @@ there.
 python -m unittest discover tests   # API + sandbox tests, model stubbed out
 ```
 
+## Querying the RAG directly
+
+`/ask` reaches the RAG agent only when the planner's router picks it. These call
+it straight, which is what you want when the question is known to be a document
+one — or when measuring the RAG itself, since a routing mistake would otherwise
+look like a retrieval failure.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /agents/rag/answer` | retrieve + answer, no routing decision |
+| `POST /agents/rag/retrieve` | retrieval only, no LLM — ranked chunks with scores |
+| `GET /agents/rag/config` | the retrieval knobs, and what is indexed |
+
+```bash
+curl -X POST localhost:8001/agents/rag/answer \
+  -H 'Content-Type: application/json' \
+  -d '{"question": "Why does the EAT-Lancet report recommend less red meat?"}'
+```
+
+```jsonc
+{ "ok": true,
+  "answer": "…",
+  "chunks": [ { "rank": 1, "source": "The EAT–Lancet Commission….pdf", "page": 12,
+                "relevance_score": 4.31, "chunk_id": "…", "content": "…" } ],
+  "retrieved": 3, "empty_context": false, "top_k": 3,
+  "ml_context_used": false, "prompt": null,
+  "model": "…Phi-4-mini-instruct-Q4_K_M.gguf", "elapsed_ms": 8123.4 }
+```
+
+Same agent, same prompt and same retrieval `/ask` uses — only the routing is
+skipped. Pass `user_profile` for the ML personalization block, `history` or a
+`conversation_id` (shared with `/ask`) for multi-turn, and `include_prompt: true`
+to get back the exact messages sent to the model.
+
+### Retrieval on its own
+
+`POST /agents/rag/retrieve` skips the LLM entirely, so it answers in
+milliseconds and returns what retrieval actually produced:
+
+```jsonc
+{ "ok": true, "top_k": 8, "threshold": 0.0,
+  "retrieved": 5, "before_threshold": 8, "dropped_by_threshold": 3,
+  "empty_context": false, "score_range": {"min": -3.1, "max": 5.2},
+  "chunks": [ … ] }
+```
+
+Three things it deliberately exposes:
+
+- **What the threshold removed.** `RAG_SIMILARITY_THRESHOLD` filters on an
+  uncalibrated cross-encoder score, and a threshold that silently drops
+  everything looks exactly like a generation failure from the outside. The
+  before/after counts and `empty_context` make that visible.
+- **`top_k` above `RERANK_TOP_N`.** The reranker's cut-off is fixed when the
+  retriever is built, so asking for 10 chunks would otherwise quietly return 5
+  — and a recall@10 would really be a recall@5. The endpoint widens the
+  cut-off for the call and restores it afterwards.
+- **Stable chunk labels.** `source` (bare filename) plus `page` survive a
+  re-ingest. `chunk_id` does not: `ingestion.ingest --recreate` mints new UUIDs,
+  so anything keyed on it breaks the next time the index is rebuilt.
+
+Pass `"threshold": null` explicitly to disable filtering and see the full ranked
+list with scores; omit the field to use the configured value.
+
+### A note on `top_k`
+
+`GET /agents/rag/config` reports both `rerank_top_n` (5 — what the reranker
+returns) and `answer_top_k` (3 — what the agent actually folds into the prompt).
+They differ, which is easy to miss: a retrieval score measured at 5 describes
+chunks the LLM never saw. `EnhancedRAGAgent.answer(..., top_k=…)` and the
+endpoint's `top_k` override it per call.
+
+Retrieval is serialised behind a lock: the on-disk Qdrant store is
+single-process, so a second client would collide with `qdrant_db/.lock`.
+
 ## Sandbox notes
 
 Generated code runs in a separate subprocess with a hard timeout and a

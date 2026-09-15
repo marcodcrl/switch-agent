@@ -4,6 +4,12 @@ from rag.personalization import MLInterface
 from rag.prompts import build_messages
 from rag.retriever import format_sources, load_vectorstore, retrieve_context
 
+# How many retrieved chunks are folded into the prompt. Deliberately below
+# RERANK_TOP_N (the reranker returns 5): with an 800-char chunk size and a
+# 4096-token context window, 3 chunks leave room for the history and the
+# answer. Callers can override it per call via `answer(..., top_k=...)`.
+DEFAULT_ANSWER_TOP_K = 3
+
 
 class EnhancedRAGAgent:
     """RAG agent with optional ML-based user-profile personalization and
@@ -45,9 +51,16 @@ class EnhancedRAGAgent:
         user_profile: Optional[Dict] = None,
         history: Optional[List[Dict[str, str]]] = None,
         return_sources: bool = False,
+        top_k: Optional[int] = None,
     ):
         """Standard entry point for the CLI / API."""
-        return self.answer(question, user_profile=user_profile, history=history, return_sources=return_sources)
+        return self.answer(
+            question,
+            user_profile=user_profile,
+            history=history,
+            return_sources=return_sources,
+            top_k=top_k,
+        )
 
     def answer(
         self,
@@ -55,6 +68,7 @@ class EnhancedRAGAgent:
         user_profile: Optional[Dict] = None,
         history: Optional[List[Dict[str, str]]] = None,
         return_sources: bool = False,
+        top_k: Optional[int] = None,
     ):
         """Generate an answer via RAG, optionally personalized with ML
         context and continuing a prior multi-turn conversation.
@@ -71,8 +85,13 @@ class EnhancedRAGAgent:
             }
         Defaults to False so callers expecting a plain string keep working
         unchanged.
+
+        `top_k` overrides how many retrieved chunks go into the prompt
+        (default DEFAULT_ANSWER_TOP_K). Note the reranker's own cut-off is
+        RERANK_TOP_N, so asking for more than that returns only as many as it
+        produced unless the caller widens it first.
         """
-        docs = retrieve_context(self.vectorstore, question, k=3)
+        docs = retrieve_context(self.vectorstore, question, k=top_k or DEFAULT_ANSWER_TOP_K)
         sources = format_sources(docs)
 
         ml_context_str = None

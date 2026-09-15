@@ -6,40 +6,58 @@ Run from the project root with:
 Endpoints:
     POST /ask                         planner-routed answer (RAG / pandas / direct)
     POST /conversations/{id}/reset    drop a conversation's stored history
-    GET  /health                      liveness, model, datasets
+    GET  /health                      liveness, model, datasets, corpus size
     GET|POST /datasets                CSVs the pandas agent can be pointed at
     DELETE /datasets/{name}
     POST /agents/pandas/solve         one dataset question -> code + printed output
     POST /agents/pandas/batch         the same, for a list of questions
+    POST /agents/rag/answer           answer with RAG, no routing decision
+    POST /agents/rag/retrieve         retrieval only, ranked chunks + scores
+    GET  /agents/rag/config           retrieval knobs + what is indexed
 
-The /agents/pandas/* endpoints exist so an external evaluator can drive the
-pandas agent directly, bypassing the planner's routing -- see
-switch-pandas-benchmark.
+The /agents/* endpoints exist so a caller can drive one agent directly,
+bypassing the planner's routing -- which is what an evaluator needs, since a
+routing mistake would otherwise be scored as an agent failure. See
+switch-pandas-benchmark for the pandas side.
 """
+import json
 import os
 import threading
 import time
+from contextlib import contextmanager
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from agents.pandas_agent import PandasAgent
 from agents.planner import PlannerAgent
 from core.config import (
+    BM25_K,
+    CHUNK_OVERLAP,
+    CHUNK_SIZE,
     CODE_EXEC_TIMEOUT,
     DATASETS_DIR,
     DEFAULT_MLFLOW_RUN_ID,
+    DENSE_K,
+    DOCSTORE_PATH,
+    EMBEDDING_MODEL,
+    ENSEMBLE_WEIGHTS,
     LLM_REPO_ID,
     LLM_GGUF_FILENAME,
     LLM_CTX_SIZE,
     LLM_GPU_LAYERS,
     MAX_CODE_RETRIES,
     MLRUNS_DIR,
+    QDRANT_COLLECTION_NAME,
+    RAG_SIMILARITY_THRESHOLD,
+    RERANK_TOP_N,
+    RERANKER_MODEL,
 )
 from llm.loader import LocalLLM
-from rag.agent import EnhancedRAGAgent
+from rag.agent import DEFAULT_ANSWER_TOP_K, EnhancedRAGAgent
+from rag.retriever import get_corpus_size, retrieve_context
 
 app = FastAPI()
 
@@ -165,6 +183,7 @@ def health_check():
         "model": MODEL_NAME,
         "datasets": [d["name"] for d in list_datasets()["datasets"]],
         "allow_local_paths": ALLOW_LOCAL_PATHS,
+        "corpus_size": get_corpus_size(),
     }
 
 # ===========================================================================
@@ -398,4 +417,235 @@ def pandas_batch(req: BatchRequest):
         "count": len(results),
         "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
         "results": results,
+    }
+
+# ===========================================================================
+# RAG endpoints
+# ===========================================================================
+# /ask reaches the RAG agent only when the planner's router picks it. These
+# call it directly, which is what you want when measuring the RAG itself
+# (a routing mistake would otherwise show up as a retrieval or generation
+# failure) or when the caller already knows the question is a document one.
+#
+# /retrieve runs retrieval WITHOUT the LLM, so it is fast and returns the
+# ranked chunks with their cross-encoder scores -- the raw material for
+# recall@k, nDCG@k and threshold calibration.
+
+# Retrieval touches one shared retriever over an on-disk Qdrant store, which
+# is single-process (see qdrant_db/.lock). Serialise access rather than
+# building a second client.
+_retrieval_lock = threading.Lock()
+
+
+@contextmanager
+def _reranker_top_n(retriever, top_n: Optional[int]):
+    """Temporarily widen (or narrow) the cross-encoder's cut-off.
+
+    The reranker's `top_n` is fixed when the retriever is built, so a request
+    for more chunks than RERANK_TOP_N would otherwise be silently truncated
+    and a recall@10 would quietly be a recall@5. Building a second retriever
+    is not an option -- the on-disk Qdrant store is single-process -- so the
+    shared one is adjusted in place, under `_retrieval_lock`, and restored.
+    """
+    compressor = getattr(retriever, "base_compressor", None)
+    previous = getattr(compressor, "top_n", None)
+    changed = compressor is not None and top_n is not None and top_n != previous
+    try:
+        if changed:
+            compressor.top_n = top_n
+        yield
+    finally:
+        if changed:
+            compressor.top_n = previous
+
+
+def _chunk(content: str, metadata: dict, rank: int, include_content: bool = True) -> Dict[str, Any]:
+    """One retrieved chunk, in the shape an evaluator needs.
+
+    `source` is the bare filename and `page` the page number: together they
+    are a stable way to label a chunk. `chunk_id` is NOT -- ingestion mints a
+    fresh UUID for every chunk on each `--recreate`, so gold labels keyed on
+    it break silently the next time the index is rebuilt.
+    """
+    metadata = metadata or {}
+    source_path = metadata.get("source") or ""
+    payload: Dict[str, Any] = {
+        "rank": rank,
+        "chunk_id": metadata.get("id"),
+        "source": os.path.basename(source_path),
+        "source_path": source_path,
+        "page": metadata.get("page"),
+        "title": metadata.get("title"),
+        "relevance_score": metadata.get("relevance_score"),
+        "chars": len(content or ""),
+    }
+    if include_content:
+        payload["content"] = content
+    return payload
+
+
+def _resolve_threshold(req) -> Optional[float]:
+    """An explicit `"threshold": null` disables filtering; omitting the field
+    keeps the configured RAG_SIMILARITY_THRESHOLD."""
+    if "threshold" in req.model_fields_set:
+        return req.threshold
+    return RAG_SIMILARITY_THRESHOLD
+
+
+class RetrieveRequest(BaseModel):
+    question: str
+    top_k: int = Field(RERANK_TOP_N, ge=1, le=50)
+    threshold: Optional[float] = None
+    include_content: bool = True
+
+
+class RagAnswerRequest(BaseModel):
+    question: str
+    top_k: Optional[int] = Field(None, ge=1, le=50)
+    user_profile: Optional[Dict[str, Any]] = None
+    history: List[Dict[str, str]] = Field(default_factory=list)
+    conversation_id: Optional[str] = None
+    include_prompt: bool = False
+    include_content: bool = True
+
+
+@app.get("/agents/rag/config")
+def rag_config():
+    """The knobs that decide what retrieval does, plus what is indexed.
+
+    Worth reading before interpreting any retrieval score: `answer_top_k` is
+    how many chunks actually reach the LLM, and it is lower than
+    `rerank_top_n`, so /agents/rag/answer sees fewer chunks than
+    /agents/rag/retrieve returns by default.
+    """
+    return {
+        "corpus_size": get_corpus_size(),
+        "sources": _corpus_sources(),
+        "collection": QDRANT_COLLECTION_NAME,
+        "embedding_model": EMBEDDING_MODEL,
+        "reranker_model": RERANKER_MODEL,
+        "chunk_size": CHUNK_SIZE,
+        "chunk_overlap": CHUNK_OVERLAP,
+        "dense_k": DENSE_K,
+        "bm25_k": BM25_K,
+        "ensemble_weights": list(ENSEMBLE_WEIGHTS),
+        "rerank_top_n": RERANK_TOP_N,
+        "answer_top_k": DEFAULT_ANSWER_TOP_K,
+        "similarity_threshold": RAG_SIMILARITY_THRESHOLD,
+    }
+
+
+_corpus_source_cache: Optional[List[Dict[str, Any]]] = None
+
+
+def _corpus_sources() -> List[Dict[str, Any]]:
+    """Chunk count per indexed file. The corpus is uneven -- one paper can
+    dominate -- which matters when reading an aggregate retrieval score."""
+    global _corpus_source_cache
+    if _corpus_source_cache is None:
+        counts: Dict[str, int] = {}
+        try:
+            with open(DOCSTORE_PATH, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    md = json.loads(line).get("metadata", {})
+                    name = os.path.basename(md.get("source") or "?")
+                    counts[name] = counts.get(name, 0) + 1
+        except FileNotFoundError:
+            return []
+        _corpus_source_cache = [
+            {"source": name, "chunks": n}
+            for name, n in sorted(counts.items(), key=lambda kv: -kv[1])
+        ]
+    return _corpus_source_cache
+
+
+@app.post("/agents/rag/retrieve")
+def rag_retrieve(req: RetrieveRequest):
+    """Retrieve only -- hybrid search, fusion and reranking, no LLM call.
+
+    Returns the ranked chunks with their cross-encoder scores, both before
+    and after the relevance threshold, so a caller can see what the threshold
+    actually removed rather than just getting a shorter list.
+    """
+    threshold = _resolve_threshold(req)
+    started = time.perf_counter()
+    try:
+        with _retrieval_lock, _reranker_top_n(rag_agent.vectorstore, req.top_k):
+            # threshold=None here: filter below instead, so both counts are known.
+            docs = retrieve_context(rag_agent.vectorstore, req.question,
+                                    k=req.top_k, threshold=None)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"retrieval failed: {type(e).__name__}: {e}")
+
+    def score(doc):
+        return (doc.metadata or {}).get("relevance_score", float("-inf"))
+
+    kept = docs if threshold is None else [d for d in docs if score(d) >= threshold]
+    scores = [s for s in (score(d) for d in docs) if s != float("-inf")]
+
+    return {
+        "ok": True,
+        "question": req.question,
+        "top_k": req.top_k,
+        "threshold": threshold,
+        "retrieved": len(kept),
+        "before_threshold": len(docs),
+        "dropped_by_threshold": len(docs) - len(kept),
+        "empty_context": len(kept) == 0,
+        "score_range": {"min": min(scores), "max": max(scores)} if scores else None,
+        "chunks": [_chunk(d.page_content, d.metadata, i, req.include_content)
+                   for i, d in enumerate(kept, 1)],
+        "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
+    }
+
+
+@app.post("/agents/rag/answer")
+def rag_answer(req: RagAnswerRequest):
+    """Answer a question with RAG, bypassing the planner's routing.
+
+    Same agent, same prompt and same retrieval that /ask uses when it routes
+    to "rag" -- only the routing decision is skipped. Pass `conversation_id`
+    to share history with /ask, or `history` to supply turns directly.
+    """
+    history = req.history or None
+    if req.conversation_id is not None and not history:
+        history = _conversations.get(req.conversation_id)
+
+    started = time.perf_counter()
+    try:
+        with _retrieval_lock, _reranker_top_n(rag_agent.vectorstore, req.top_k):
+            with _llm_lock:
+                out = rag_agent.answer(
+                    req.question,
+                    user_profile=req.user_profile,
+                    history=history,
+                    return_sources=True,
+                    top_k=req.top_k,
+                )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"rag agent failed: {type(e).__name__}: {e}")
+
+    if req.conversation_id is not None:
+        _conversations[req.conversation_id] = (history or []) + [
+            {"role": "user", "content": req.question},
+            {"role": "assistant", "content": out["answer"]},
+        ]
+
+    sources = out.get("sources") or []
+    return {
+        "ok": True,
+        "question": req.question,
+        "answer": out["answer"],
+        "chunks": [_chunk(s.get("content", ""), s.get("metadata", {}), i, req.include_content)
+                   for i, s in enumerate(sources, 1)],
+        "retrieved": len(sources),
+        "empty_context": len(sources) == 0,
+        "top_k": req.top_k or DEFAULT_ANSWER_TOP_K,
+        "ml_context_used": req.user_profile is not None and rag_agent.enable_ml_context,
+        "prompt": out.get("prompt") if req.include_prompt else None,
+        "model": MODEL_NAME,
+        "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
     }
