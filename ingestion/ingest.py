@@ -54,9 +54,26 @@ IGNORED_DIR_NAMES = {".ipynb_checkpoints", "__pycache__", ".git", ".svn", ".Tras
 
 _WS_RE = re.compile(r"\s+")
 
+# Zero-width and bidi formatting characters. Some of these PDFs (anything
+# exported from Google Docs) wrap every individual word in U+202D…U+202C, which
+# is invisible on screen but glues itself to the token underneath -- poison for
+# keyword search, and noise in anything that reads the corpus by eye.
+_INVISIBLE_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
+
+
+def clean_text(text: str) -> str:
+    """Strip invisible formatting characters left behind by PDF extraction."""
+    return _INVISIBLE_RE.sub("", text or "")
+
 
 def _normalise(text: str) -> str:
-    return _WS_RE.sub(" ", (text or "").strip())
+    """Whitespace- and invisible-character-insensitive form, used for hashing.
+
+    Stripping the invisibles here means `content_sha1` does not change when a
+    later re-ingest cleans them out of the stored text -- so anything keyed on
+    that hash (the RAG benchmark's gold labels) survives the cleanup.
+    """
+    return _WS_RE.sub(" ", clean_text(text).strip())
 
 
 def content_sha1(text: str) -> str:
@@ -113,6 +130,7 @@ def load_documents(source_dir: str, exclude: list[str] | None = None) -> list[Do
                 print(f"⚠️  Skipping {path}: {e}")
                 continue
             for d in loaded:
+                d.page_content = clean_text(d.page_content)
                 d.metadata.setdefault("source", rel)
             docs.extend(loaded)
     if skipped:

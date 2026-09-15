@@ -12,6 +12,7 @@ signatures so `rag/agent.py` doesn't need to change.
 """
 import json
 import os
+import re
 
 from langchain_core.documents import BaseDocumentCompressor, Document
 from langchain_core.embeddings import Embeddings
@@ -40,6 +41,26 @@ from core.config import (
     RERANKER_MODEL,
     RAG_SIMILARITY_THRESHOLD,
 )
+
+
+# BM25 tokenisation --------------------------------------------------------
+# langchain's BM25Retriever defaults to `text.split()`: raw whitespace, no
+# lowercasing, no punctuation stripping. That makes "Rome),", "Rome" and "rome"
+# three unrelated terms, so an ordinary query misses most of what it should
+# match. It is worse here because several of the source PDFs were exported with
+# invisible bidi marks (U+202A-202E) wrapped around every single word -- 45% of
+# the corpus -- which glue themselves to each token and make those passages
+# effectively unreachable by keyword search.
+#
+# \w+ drops punctuation and format characters alike, and keeps accented
+# letters, which the Swedish material needs. The same function is applied to
+# the query, so both sides agree.
+_BM25_TOKEN_RE = re.compile(r"\w+", re.UNICODE)
+
+
+def bm25_preprocess(text: str) -> list[str]:
+    """Lowercase word tokens for BM25 indexing and querying."""
+    return _BM25_TOKEN_RE.findall((text or "").lower())
 
 
 class CustomEmbeddings(Embeddings):
@@ -143,9 +164,14 @@ def _load_corpus(docstore_path=DOCSTORE_PATH):
 
 
 def load_bm25_retriever(k=BM25_K, docstore_path=DOCSTORE_PATH):
-    """Sparse (keyword) retriever built from the chunk corpus saved at ingest time."""
+    """Sparse (keyword) retriever built from the chunk corpus saved at ingest time.
+
+    The BM25 index lives only in memory and is rebuilt from the docstore every
+    time this is called, so changing `bm25_preprocess` takes effect on the next
+    restart -- no re-ingest needed.
+    """
     docs = _load_corpus(docstore_path)
-    bm25 = BM25Retriever.from_documents(docs)
+    bm25 = BM25Retriever.from_documents(docs, preprocess_func=bm25_preprocess)
     bm25.k = k
     return bm25
 

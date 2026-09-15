@@ -152,6 +152,36 @@ class TestDeduplicate(unittest.TestCase):
         self.assertEqual(len(dropped), 5)
 
 
+class TestTextCleanup(unittest.TestCase):
+    DIRTY = "\u202dSustainable\u202c \u202dfood\u202c \u202dsystems.\u202c"
+
+    def test_strips_invisible_characters(self):
+        self.assertEqual(ingest.clean_text(self.DIRTY), "Sustainable food systems.")
+
+    def test_leaves_ordinary_text_alone(self):
+        self.assertEqual(ingest.clean_text("Sustainable food."), "Sustainable food.")
+
+    def test_content_hash_is_blind_to_them(self):
+        # So a later re-ingest that cleans the text does not invalidate every
+        # gold label in the RAG benchmark.
+        self.assertEqual(ingest.content_sha1(self.DIRTY),
+                         ingest.content_sha1("Sustainable food systems."))
+
+    def test_loaded_documents_are_cleaned(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_tree(root, {"doc.txt": self.DIRTY})
+            docs = ingest.load_documents(str(root))
+            self.assertEqual(docs[0].page_content, "Sustainable food systems.")
+
+    def test_dedupe_sees_clean_and_dirty_as_the_same_chunk(self):
+        kept, dropped = ingest.deduplicate_chunks([
+            Document(self.DIRTY, {"source": "a.pdf"}),
+            Document("Sustainable food systems.", {"source": "b.pdf"}),
+        ])
+        self.assertEqual((len(kept), len(dropped)), (1, 1))
+
+
 class TestShortChunks(unittest.TestCase):
     def test_drops_below_threshold(self):
         chunks = [Document("x" * 10, {}), Document("y" * 100, {})]
