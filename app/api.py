@@ -462,16 +462,20 @@ def _reranker_top_n(retriever, top_n: Optional[int]):
 def _chunk(content: str, metadata: dict, rank: int, include_content: bool = True) -> Dict[str, Any]:
     """One retrieved chunk, in the shape an evaluator needs.
 
-    `source` is the bare filename and `page` the page number: together they
-    are a stable way to label a chunk. `chunk_id` is NOT -- ingestion mints a
-    fresh UUID for every chunk on each `--recreate`, so gold labels keyed on
-    it break silently the next time the index is rebuilt.
+    `content_sha1` is the stable identity: it is derived from the chunk's text,
+    so it is unchanged by a re-ingest. `source` + `page` are the readable
+    fallback. `chunk_id` is NOT stable -- ingestion mints a fresh UUID for every
+    chunk on each `--recreate`.
     """
     metadata = metadata or {}
     source_path = metadata.get("source") or ""
     payload: Dict[str, Any] = {
         "rank": rank,
         "chunk_id": metadata.get("id"),
+        # Stamped at ingest from the chunk's normalised text. Unlike chunk_id
+        # it survives a --recreate, so an evaluator can match a retrieved chunk
+        # against a gold label written before the index was last rebuilt.
+        "content_sha1": metadata.get("content_sha1"),
         "source": os.path.basename(source_path),
         "source_path": source_path,
         "page": metadata.get("page"),

@@ -338,6 +338,11 @@ class TestRagRetrieve(unittest.TestCase):
         self.post(top_k=8)
         self.assertEqual(api.rag_agent.vectorstore.base_compressor.top_n, before)
 
+    def test_chunks_expose_the_stable_content_hash(self):
+        # What an evaluator matches gold labels on; chunk_id would not survive
+        # a re-ingest.
+        self.assertIn("content_sha1", self.post(top_k=1)["chunks"][0])
+
     def test_chunks_carry_stable_labels_and_scores(self):
         chunk = self.post(top_k=3)["chunks"][0]
         self.assertEqual(chunk["rank"], 1)
