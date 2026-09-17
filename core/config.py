@@ -32,9 +32,31 @@ RERANK_TOP_N = 5
 RAG_SIMILARITY_THRESHOLD = 0.0
 
 # ---------------- LLM (llama.cpp GGUF, auto-downloaded from HF) ----------------
-LLM_REPO_ID = "bartowski/microsoft_Phi-4-mini-instruct-GGUF"
-LLM_GGUF_FILENAME = "microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"
-LLM_CTX_SIZE = 4096
+# This branch is pinned to TinyLlama-1.1B. Every value below is chosen for
+# that model specifically -- see docs/tinyllama.md before changing any of it.
+LLM_REPO_ID = "TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF"
+LLM_GGUF_FILENAME = "tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf"
+
+# TinyLlama-1.1B was TRAINED at 2048. A larger n_ctx does not give the model
+# more context, it just lets llama.cpp run attention past positions the model
+# never saw, which degenerates into token soup instead of raising. LocalLLM
+# clamps to the GGUF's own trained context, so this is belt and braces.
+LLM_CTX_SIZE = 2048
+
+# TinyLlama-1.1B-Chat uses the Zephyr template (<|system|>/<|user|>/<|assistant|>).
+# When GGUF metadata does not carry the template, llama-cpp-python falls back
+# to llama-2 and the model gets control tokens it does not recognise. Set to
+# None for models whose GGUF carries a correct template (Phi-4, Gemma, Qwen).
+LLM_CHAT_FORMAT = "zephyr"
+
+# Greedy decoding: code generation has one right answer, and sampling noise on
+# a 1.1B model mostly buys wrong column names.
+LLM_TEMPERATURE = 0.0
+LLM_TOP_P = 0.9
+
+# Reply budget. Prompt + this must stay under LLM_CTX_SIZE.
+LLM_MAX_NEW_TOKENS = 256
+
 # -1 offloads all layers to GPU; requires llama-cpp-python built with CUDA
 # support (see requirements.txt). Use 0 to force CPU-only.
 LLM_GPU_LAYERS = -1
@@ -53,5 +75,17 @@ MODELS_DIR = os.path.join(BASE_DIR, "models")  # local fallback artifacts
 # Fixed dataset(s) the pandas agent is allowed to query. Drop .csv files here.
 DATASETS_DIR = os.path.join(BASE_DIR, "data", "datasets")
 MAX_CODE_RETRIES = 3      # PandasAgent: code-gen + execute attempts per question
+                          # NOTE: callers may override per-request (the benchmark
+                          # sends max_attempts explicitly), so this is a default,
+                          # not a ceiling.
+
+# ---------------- Schema summary fed to the pandas agent ----------------
+# The schema is the single biggest part of the pandas prompt. `df.head(n).to_string()`
+# pads every cell to the widest column, which on a 37-column survey produced
+# 8.3k characters of mostly whitespace -- more than a 2k-context model can hold
+# alongside the question. One line per column with a couple of example values
+# says more in a fifth of the space.
+SCHEMA_SAMPLE_VALUES = 2   # distinct example values shown per column
+SCHEMA_CELL_CHARS = 30     # each example value truncated to this many chars
 CODE_EXEC_TIMEOUT = 10    # seconds; hard timeout for the sandboxed subprocess
 MAX_PLANNER_ITERS = 4     # PlannerAgent: cap on how many tools it'll try per question
