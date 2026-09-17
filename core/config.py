@@ -29,11 +29,11 @@ RERANK_TOP_N = 5
 # Scores are in roughly (-inf, +inf); 0.0 is a reasonable starting threshold
 # that drops clearly irrelevant results while keeping genuinely relevant ones.
 # Set to None to disable filtering entirely.
-RAG_SIMILARITY_THRESHOLD = 0.0
+RAG_SIMILARITY_THRESHOLD = None
 
 # ---------------- LLM (llama.cpp GGUF, auto-downloaded from HF) ----------------
-LLM_REPO_ID = "bartowski/microsoft_Phi-4-mini-instruct-GGUF"
-LLM_GGUF_FILENAME = "microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"
+LLM_REPO_ID =  "unsloth/gemma-4-31B-it-GGUF" # "bartowski/microsoft_Phi-4-mini-instruct-GGUF"
+LLM_GGUF_FILENAME = "gemma-4-31B-it-Q8_0.gguf" # ""microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"
 LLM_CTX_SIZE = 4096
 # -1 offloads all layers to GPU; requires llama-cpp-python built with CUDA
 # support (see requirements.txt). Use 0 to force CPU-only.

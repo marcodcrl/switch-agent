@@ -4,6 +4,7 @@ MAX_CODE_RETRIES times if execution fails.
 """
 import os
 import re
+import ast
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
@@ -22,10 +23,32 @@ def _extract_code(raw: str) -> str:
     return (match.group(1) if match else raw).strip()
 
 
+def safe_eval(val):
+    try:
+        return ast.literal_eval(val)
+    except:
+        return val
+
 def _schema_summary(df: pd.DataFrame, n_samples: int = 3) -> str:
-    cols = ", ".join(f"{c} ({df[c].dtype})" for c in df.columns)
+    cols = df.columns
     sample = df.head(n_samples).to_string(index=False)
-    return f"Columns: {cols}\n\nSample rows:\n{sample}"
+    exclude = [
+    "Unnamed: 0","lastUpdateDate","In what country do you live?","Where do you live?","Original_Language",
+    ]
+    print("Columns: ", cols)
+    
+    options = {
+    col: (
+        df[col]
+        .dropna()
+        .apply(safe_eval)
+        .explode()
+        .unique()
+        .tolist()
+    )
+    for col in cols if col not in exclude
+    }
+    return f"Columns: {cols}" # \n\nSample rows:\n{sample}\n\nUnique options: {options}"
 
 
 def _format_result(value: Any) -> str:

@@ -18,6 +18,7 @@ class LocalLLM:
             n_ctx=n_ctx,
             n_gpu_layers=n_gpu_layers,
             verbose=False,
+            chat_format="zephyr",
         )
 
     def generate(self, messages, max_new_tokens=150):

@@ -15,15 +15,29 @@ Rules:
 - Some columns hold stringified Python lists (e.g. "['Never']"); use `ast.literal_eval` to parse them.
 - Do not read or write any files, do not access the network.
 - Keep the code short -- a few lines is normally enough.
+- Do the appropriate data type converting before starting the queries.
+
+IMPORTANT: Understand the actual representation of each column before writing the query.
+- Some columns contain stringified Python lists, such as "['Never']".
+- If a column is a stringified list with exactly ONE element per row, you may compare the original string directly when appropriate. For example:
+    df["How often do you eat fruits?"] == "['Almost every day']"
+  is preferred over applying ast.literal_eval row-by-row.
+- Use ast.literal_eval only when parsing the list is actually necessary, such as when:
+    1. the list can contain multiple elements and you need to test membership, or
+    2. you need to access/manipulate the list itself.
+- Do NOT use df.apply(lambda row: ...) for simple column-wise conditions. Prefer vectorized pandas operations.
+- When checking conditions across multiple columns, construct separate boolean Series and combine them with &, |, etc.
+- For exact categorical/stringified-list values, prefer direct vectorized equality comparisons.
+- Do not unnecessarily convert or parse data that is already in the correct representation for the query.
+
+Dataset schema:
+{schema}
 
 Example:
 Question: What is the average value of the `price` column?
 ```python
 result = df["price"].mean()
-```
-
-Dataset schema:
-{schema}"""
+"""
 
 RETRY_NOTE = """
 

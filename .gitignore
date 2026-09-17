@@ -3,8 +3,11 @@ venv/
 __pycache__/
 qdrant_db/
 data/docstore.jsonl
+data/
 .env
 .ipynb_checkpoints
 
 # CSVs uploaded through POST /datasets at runtime
 data/uploads/
+core.python.*
+.ipynb_checkpoints/
