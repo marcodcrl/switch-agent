@@ -257,6 +257,7 @@ To train new models, use the [switchquest-xai](https://github.com/marcodcrl/swit
 | `CUDA error: out of memory` when loading the LLM | The model is too big for the GPU. Use a smaller GGUF (step 5) or lower `LLM_GPU_LAYERS` in `core/config.py` |
 | `unknown model architecture` when loading the GGUF | The installed `llama-cpp-python` is older than the model. Reinstall the latest version (step 4b) or switch to an older model |
 | `Disk quota exceeded` during the model download | Set `HF_HOME` to a large filesystem (step 5) |
+| `ModuleNotFoundError: No module named 'langchain_core'` (or `langchain.retrievers`) | `pip install -r requirements.txt` did not finish, or installed langchain 1.x. Re-run `pip install -r requirements.txt` (it pins langchain to 0.3.x) and read the end of its output for errors |
 | `⚠️ ML enricher not available` | `pip install scikit-learn` |
 | Retrieval returns nothing / Qdrant collection missing | Run the ingestion (step 6) |
 | `Permission denied (publickey)` when cloning | Use the HTTPS URL, or add your SSH key to GitHub |

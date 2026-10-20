@@ -2,17 +2,21 @@
 # (plain `pip install llama-cpp-python` builds CPU-only wheels)
 llama-cpp-python
 sentence-transformers==3.3.1
-langchain
-langchain-community
-langchain-text-splitters
+# LangChain pinned to the 0.3 line: rag/retriever.py imports
+# langchain.retrievers.ensemble / .contextual_compression, which were removed in langchain 1.x
+langchain>=0.3,<0.4
+langchain-core>=0.3,<0.4
+langchain-community>=0.3,<0.4
+langchain-text-splitters>=0.3,<0.4
 qdrant-client
-langchain-qdrant
+langchain-qdrant>=0.2,<0.3
 rank_bm25
 pymupdf
 requests
 pandas
 numpy
 joblib
+scikit-learn
 fastapi
 uvicorn
 streamlit
