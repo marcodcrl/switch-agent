@@ -278,3 +278,13 @@ To train new models, use the [switchquest-xai](https://github.com/marcodcrl/swit
 | `⚠️ ML enricher not available` | `pip install scikit-learn` |
 | Retrieval returns nothing / Qdrant collection missing | Run the ingestion (step 6) |
 | `Permission denied (publickey)` when cloning | Use the HTTPS URL, or add your SSH key to GitHub |
+
+
+module load cuda-toolkit/12.9
+export CUDACXX=$(which nvcc)
+pip uninstall -y llama-cpp-python
+CMAKE_ARGS="-DGGML_CUDA=on -DCMAKE_CUDA_ARCHITECTURES=90" FORCE_CMAKE=1 \
+  pip install llama-cpp-python --no-cache-dir --force-reinstall --no-deps -v 2>&1 | tee llama_build.log
+
+
+python -c "import llama_cpp; print(llama_cpp.llama_supports_gpu_offload())"   # must be True
