@@ -112,17 +112,62 @@ _retriever_mod.format_sources = lambda docs: [
 sys.modules["rag.retriever"] = _retriever_mod
 
 
+class StubCluster:
+    """Mirrors rag.personalization.switchquest_source.ClusterContext."""
+
+    def __init__(self, ok=True, status="complete", context="", cluster=None, cluster_name=None,
+                 cluster_description=None, confidence=None, drivers=(), error=None):
+        self.ok, self.status, self.context = ok, status, context
+        self.cluster, self.cluster_name = cluster, cluster_name
+        self.cluster_description, self.confidence = cluster_description, confidence
+        self.drivers, self.error = list(drivers), error
+
+    def to_dict(self):
+        return {"ok": self.ok, "status": self.status, "cluster": self.cluster,
+                "cluster_name": self.cluster_name, "confidence": self.confidence,
+                "alternative": None, "rdei": None, "answered": 8, "missing_required": [],
+                "unmapped_keys": [], "warnings": [], "error": self.error}
+
+
 class StubMLInterface:
-    def __init__(self, enable_ml_context=True, mlruns_path=None, run_id=None):
+    """A bundle that always assigns group 1, unless `status` is set to
+    "insufficient" -- which exercises the path where a profile arrives but too
+    few questions were answered to place the user in a group."""
+
+    status_override = None
+
+    def __init__(self, enable_ml_context=True, bundle_dir=None, repo_path=None, **legacy):
         self.enable_ml_context = enable_ml_context
-        self.enricher = None
+        self.source = object() if enable_ml_context else None
+        self.enricher = self.source
+        self.load_error = None
+
+    def clusters(self):
+        return [{"id": 1, "name": "Stub Group", "description": "a stub cohort"}]
+
+    def status(self):
+        return {"bundle": "stub", "classes": [0, 1]}
+
+    def questionnaire(self):
+        return {"version": 1, "questions": [{"id": "red_meat", "text": "How often?"}]}
+
+    def enrich(self, profile, user_id=None):
+        if StubMLInterface.status_override == "insufficient":
+            return StubCluster(ok=False, status="insufficient",
+                               error="too few food-frequency answers")
+        return StubCluster(ok=True, context=f"profile: {profile}", cluster=1,
+                           cluster_name="Stub Group", cluster_description="a stub cohort",
+                           confidence=0.75, drivers=[{"item": "Red meat", "answer": "Never"}])
 
     def generate_context_string(self, profile):
-        return f"profile: {profile}"
+        return self.enrich(profile).context
 
 
 _personalization = types.ModuleType("rag.personalization")
 _personalization.MLInterface = StubMLInterface
+# Keep it a package so `rag.personalization.<submodule>` still resolves to the
+# real files for any other test module imported later in the run.
+_personalization.__path__ = [str(ROOT / "rag" / "personalization")]
 sys.modules["rag.personalization"] = _personalization
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -397,12 +442,51 @@ class TestRagAnswer(unittest.TestCase):
         self.assertEqual(b["prompt"][0]["role"], "system")
         self.assertIn("Context:", b["prompt"][-1]["content"])
 
+    def test_no_profile_reports_no_group(self):
+        b = client.post("/agents/rag/answer", json={"question": "q"}).json()
+        self.assertFalse(b["ml_context_used"])
+        self.assertIsNone(b["ml_context"])
+
+    def test_unclassifiable_profile_is_not_reported_as_personalized(self):
+        """A profile arrived but too few questions were answered to assign a
+        group; the response must not claim it was personalized."""
+        StubMLInterface.status_override = "insufficient"
+        try:
+            b = client.post("/agents/rag/answer", json={
+                "question": "q", "user_profile": {"age": 40}, "include_prompt": True,
+            }).json()
+        finally:
+            StubMLInterface.status_override = None
+        self.assertFalse(b["ml_context_used"])
+        self.assertEqual(b["ml_context"]["status"], "insufficient")
+        self.assertNotIn("profile:", b["prompt"][0]["content"])
+
+    def test_clusters_endpoint_lists_the_groups(self):
+        b = client.get("/personalization/clusters").json()
+        self.assertTrue(b["enabled"])
+        self.assertEqual(b["clusters"][0]["name"], "Stub Group")
+
+    def test_questionnaire_endpoint(self):
+        b = client.get("/personalization/questionnaire").json()
+        self.assertEqual(b["questions"][0]["id"], "red_meat")
+
+    def test_classify_returns_the_group_and_the_prompt_block(self):
+        b = client.post("/personalization/classify",
+                        json={"user_profile": {"red_meat": "never"}}).json()
+        self.assertTrue(b["ok"])
+        self.assertEqual(b["cluster"], 1)
+        self.assertEqual(b["cluster_description"], "a stub cohort")
+        self.assertIn("profile:", b["prompt_block"])
+        self.assertEqual(b["drivers"][0]["item"], "Red meat")
+
     def test_user_profile_reaches_the_prompt(self):
         b = client.post("/agents/rag/answer", json={
             "question": "q", "user_profile": {"age": 40}, "include_prompt": True,
         }).json()
         self.assertTrue(b["ml_context_used"])
         self.assertIn("profile:", b["prompt"][0]["content"])
+        self.assertEqual(b["ml_context"]["cluster"], 1)
+        self.assertEqual(b["ml_context"]["cluster_name"], "Stub Group")
 
     def test_conversation_history_is_shared_with_ask(self):
         client.post("/agents/rag/answer",

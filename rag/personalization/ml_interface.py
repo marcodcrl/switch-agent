@@ -1,56 +1,101 @@
-import os
-from typing import Any, Dict, Optional
+"""Turns a user profile into the group block that goes into the system prompt.
 
-from core.config import MODELS_DIR
-from rag.personalization.enricher import UserContextEnricher
-from rag.personalization.profile_mapper import map_api_profile_to_survey
+The clustering lives in switchquest-xai; this is the seam. Every call returns
+a ClusterContext saying whether a group was actually assigned, and callers
+report that rather than inferring "a profile was supplied, therefore it was
+personalized" -- which is how a silently failing enricher used to be reported
+as a working one.
+"""
+from typing import Any, Dict, List, Optional
+
+from core.config import (
+    PERSONALIZATION_INCLUDE_LEVERS,
+    PERSONALIZATION_MAX_CHARS,
+    PERSONALIZATION_MAX_DRIVERS,
+    SWITCHQUEST_BUNDLE,
+    SWITCHQUEST_PATH,
+)
+from rag.personalization.switchquest_source import ClusterContext, SwitchQuestSource
+
+# Kept as the public name so the agent/API keep one vocabulary.
+EnrichmentResult = ClusterContext
 
 
 class MLInterface:
-    """Loads the UserContextEnricher (from MLflow or local fallback paths)
-    and turns a user profile into a personalization context string.
-    """
+    """Loads the switchquest agent bundle and classifies user profiles."""
 
     def __init__(
         self,
         enable_ml_context: bool = True,
-        mlruns_path: Optional[str] = None,
-        run_id: Optional[str] = None,
+        bundle_dir: Optional[str] = None,
+        repo_path: Optional[str] = None,
+        **legacy,
     ):
+        """`legacy` swallows the old mlruns_path / run_id arguments.
+
+        Those pointed at the local MLflow copy of the classifier, which is no
+        longer how the cluster is assigned. They are accepted so existing call
+        sites keep working, and reported once so it is obvious they do nothing.
+        """
         self.enable_ml_context = enable_ml_context
-        self.enricher = None
+        self.source: Optional[SwitchQuestSource] = None
+        self.load_error: Optional[str] = None
+        self.bundle_dir = bundle_dir or SWITCHQUEST_BUNDLE
+
+        stale = [k for k, v in legacy.items() if v]
+        if stale:
+            print(f"Note: {', '.join(stale)} is no longer used; the cluster comes from "
+                  f"the switchquest bundle (SWITCHQUEST_BUNDLE).")
 
         if enable_ml_context:
-            self._load_enricher(mlruns_path, run_id)
+            self._load(repo_path or SWITCHQUEST_PATH)
 
-    def _load_enricher(self, mlruns_path: Optional[str], run_id: Optional[str]):
+    def _load(self, repo_path: Optional[str]) -> None:
+        if not self.bundle_dir:
+            self.load_error = (
+                "SWITCHQUEST_BUNDLE is not set. Build the bundle with switchquest-xai's "
+                "scripts/run_pipeline.py and point SWITCHQUEST_BUNDLE at outputs/latest/agent_bundle."
+            )
+            print(f"Personalization is OFF: {self.load_error}")
+            self.enable_ml_context = False
+            return
         try:
-            if mlruns_path and run_id:
-                print(f"📦 Loading ML context enricher from MLflow (run: {run_id})...")
-                self.enricher = UserContextEnricher.from_mlflow(mlruns_path, run_id)
-            else:
-                self.enricher = UserContextEnricher(
-                    rf_model_path=os.path.join(MODELS_DIR, "rf_model.pkl"),
-                    rf_features_path=os.path.join(MODELS_DIR, "rf_features.pkl"),
-                    kmeans_model_path=os.path.join(MODELS_DIR, "kmeans_model.pkl"),
-                    cluster_profiles_path=os.path.join(MODELS_DIR, "cluster_profiles.json"),
-                )
-            print("✅ ML context enricher loaded successfully")
+            self.source = SwitchQuestSource(
+                self.bundle_dir,
+                repo_path=repo_path or None,
+                include_levers=PERSONALIZATION_INCLUDE_LEVERS,
+                max_drivers=PERSONALIZATION_MAX_DRIVERS,
+                max_chars=PERSONALIZATION_MAX_CHARS,
+            )
+            print(f"Personalization ready: {self.source.status()}")
         except Exception as e:
-            print(f"⚠️ ML enricher not available: {e}")
+            self.load_error = f"{type(e).__name__}: {e}"
+            print(f"Personalization is OFF: {self.load_error}")
+            self.source = None
             self.enable_ml_context = False
 
-    def generate_context_string(self, user_profile: Dict[str, Any]) -> str:
-        """Generate an ML personalization context string from a user profile."""
-        if not self.enricher or not self.enable_ml_context:
-            return ""
+    # -- used by the agent and the API --------------------------------------
 
-        try:
-            survey_mapped = map_api_profile_to_survey(user_profile)
-            context = self.enricher.enrich_from_raw_survey(survey_mapped)
-            return context.to_prompt_string()
-        except Exception as e:
-            print(f"⚠️ ML context generation failed: {e}")
-            age = user_profile.get('age')
-            diet = user_profile.get('diet')
-            return f"User context: Age {age}, Diet {diet}"
+    @property
+    def enricher(self):
+        """Back-compat alias; truthy when a bundle is loaded."""
+        return self.source
+
+    def clusters(self) -> List[Dict[str, Any]]:
+        return self.source.clusters() if self.source else []
+
+    def status(self) -> Optional[Dict[str, Any]]:
+        return self.source.status() if self.source else None
+
+    def questionnaire(self) -> Optional[Dict[str, Any]]:
+        """The questions a profile should answer, for a client that collects them."""
+        return self.source.service.questionnaire() if self.source else None
+
+    def enrich(self, user_profile: Dict[str, Any], user_id: Optional[str] = None) -> ClusterContext:
+        if not self.source or not self.enable_ml_context:
+            return ClusterContext(ok=False, error=self.load_error or "personalization is disabled")
+        return self.source.enrich(user_profile, user_id=user_id)
+
+    def generate_context_string(self, user_profile: Dict[str, Any]) -> str:
+        """Backwards-compatible string-only entry point."""
+        return self.enrich(user_profile).context

@@ -20,3 +20,10 @@ scikit-learn
 fastapi
 uvicorn
 streamlit
+
+# Personalization: the dietary clustering lives in switchquest-xai, which is
+# installed from a checkout because it is not published to PyPI:
+#     pip install -e /path/to/switchquest-xai
+# Then point SWITCHQUEST_BUNDLE at its outputs/latest/agent_bundle.
+# See docs/personalization.md. Without it the agent answers without a group.
+# switchquest-xai

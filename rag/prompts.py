@@ -15,7 +15,7 @@ Answer the user's questions using the context provided with each question when i
 
 PERSONALIZATION_NOTE = """
 
-The user has the following profile. Use it to personalize your advice, but never invent facts about them beyond what is given here:
+The user belongs to the dietary group described below, assigned from their questionnaire answers. Tailor your advice to this group: build on what they already do, suggest changes they are likely to accept, and prefer the changes listed as cutting their emissions most. Never invent facts about them beyond what is given here, and do not mention the group, the cluster, the probability or the index in your answer -- speak to the person, not about their category.
 {ml_context}"""
 
 

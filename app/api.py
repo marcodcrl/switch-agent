@@ -163,7 +163,8 @@ async def ask(request: Request):
         "steps": result["steps"],
         "prompt": result["prompt"],
         "code": result.get("code"),
-        "ml_context_used": user_profile is not None,
+        "ml_context_used": bool((result.get("ml") or {}).get("ok")),
+        "ml_context": result.get("ml"),
     }
 
 
@@ -606,6 +607,66 @@ def rag_retrieve(req: RetrieveRequest):
     }
 
 
+class ProfileRequest(BaseModel):
+    """Questionnaire answers for one user.
+
+    Accepted keys: the questionnaire ids ("red_meat"), the survey column
+    names ("How often do you eat red meat (beef, lamb, pork)?"), or this
+    app's short names ("diet"). Values may be an option id, its label or its
+    code. Keys the agent does not use (age, gender, income) are ignored and
+    reported back in `unmapped_keys`.
+    """
+
+    user_profile: Dict[str, Any]
+    user_id: Optional[str] = None
+    include_context: bool = True
+
+
+@app.get("/personalization/questionnaire")
+def personalization_questionnaire():
+    """The questions to put to a user, with the options each one accepts."""
+    questions = rag_agent.ml_interface.questionnaire()
+    if questions is None:
+        raise HTTPException(status_code=503,
+                            detail=f"personalization is unavailable: {rag_agent.ml_interface.load_error}")
+    return questions
+
+
+@app.get("/personalization/clusters")
+def personalization_clusters():
+    """Every dietary group that can be assigned, with the card that gets
+    appended to the prompt for it."""
+    return {
+        "ok": True,
+        "enabled": rag_agent.ml_interface.source is not None,
+        "error": rag_agent.ml_interface.load_error,
+        "bundle": rag_agent.ml_interface.status(),
+        "clusters": rag_agent.ml_interface.clusters(),
+    }
+
+
+@app.post("/personalization/classify")
+def personalization_classify(req: ProfileRequest):
+    """Assign a user to a group without answering a question.
+
+    The same call /ask makes internally, exposed on its own so a caller can
+    see the group, how sure the model is, and exactly what text that adds to
+    the prompt -- before spending an LLM call on it.
+    """
+    if rag_agent.ml_interface.source is None:
+        raise HTTPException(status_code=503,
+                            detail=f"personalization is unavailable: {rag_agent.ml_interface.load_error}")
+    started = time.perf_counter()
+    result = rag_agent.ml_interface.enrich(req.user_profile, user_id=req.user_id)
+    return {
+        **result.to_dict(),
+        "cluster_description": result.cluster_description,
+        "drivers": result.drivers,
+        "prompt_block": result.context if req.include_context else None,
+        "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
+    }
+
+
 @app.post("/agents/rag/answer")
 def rag_answer(req: RagAnswerRequest):
     """Answer a question with RAG, bypassing the planner's routing.
@@ -648,7 +709,10 @@ def rag_answer(req: RagAnswerRequest):
         "retrieved": len(sources),
         "empty_context": len(sources) == 0,
         "top_k": req.top_k or DEFAULT_ANSWER_TOP_K,
-        "ml_context_used": req.user_profile is not None and rag_agent.enable_ml_context,
+        # True only when a group was assigned and its card reached the prompt,
+        # not merely because a profile was supplied.
+        "ml_context_used": bool((out.get("ml") or {}).get("ok")),
+        "ml_context": out.get("ml"),
         "prompt": out.get("prompt") if req.include_prompt else None,
         "model": MODEL_NAME,
         "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),

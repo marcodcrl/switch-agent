@@ -82,6 +82,7 @@ class EnhancedRAGAgent:
                 "answer": str,
                 "sources": [...],          # retrieved chunks, see rag.retriever.format_sources
                 "prompt": list[dict],      # the exact chat-messages list sent to the LLM
+                "ml": dict | None,         # group assignment: cluster, confidence, status
             }
         Defaults to False so callers expecting a plain string keep working
         unchanged.
@@ -94,9 +95,11 @@ class EnhancedRAGAgent:
         docs = retrieve_context(self.vectorstore, question, k=top_k or DEFAULT_ANSWER_TOP_K)
         sources = format_sources(docs)
 
+        ml_result = None
         ml_context_str = None
         if user_profile and self.enable_ml_context:
-            ml_context_str = self.ml_interface.generate_context_string(user_profile)
+            ml_result = self.ml_interface.enrich(user_profile)
+            ml_context_str = ml_result.context or None
 
         messages = build_messages(
             question,
@@ -113,4 +116,7 @@ class EnhancedRAGAgent:
             "answer": result,
             "sources": sources,
             "prompt": messages,
+            # Whether a dietary group was actually assigned -- not merely
+            # whether a profile was supplied. None when none was passed.
+            "ml": ml_result.to_dict() if ml_result else None,
         }

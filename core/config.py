@@ -70,6 +70,35 @@ MLRUNS_DIR = os.path.join(BASE_DIR, "mlruns")
 DEFAULT_MLFLOW_RUN_ID = "98c02673ce8c44a3b68ec64732a164cb"
 MODELS_DIR = os.path.join(BASE_DIR, "models")  # local fallback artifacts
 
+# ---------------- Personalization (switchquest-xai) ----------------
+# The dietary clustering lives in switchquest-xai, which writes an "agent
+# bundle" (classifier, questionnaire, one card per cluster). switch-agent
+# reads that bundle rather than re-implementing the model: the code that
+# trains it also prepares the input for it, which is what the local copy got
+# wrong (it skipped feature scaling and so mispredicted the group).
+#
+# Build it there:  python scripts/run_pipeline.py
+# Then:            SWITCHQUEST_BUNDLE=/path/to/outputs/latest/agent_bundle
+# Without it, personalization stays off and /ask says so.
+SWITCHQUEST_BUNDLE = os.environ.get("SWITCHQUEST_BUNDLE", "")
+
+# Only needed when switchquest is not installed (pip install -e <repo>):
+# the path to a checkout, added to sys.path before importing it.
+SWITCHQUEST_PATH = os.environ.get("SWITCHQUEST_PATH", "")
+
+# Include the cluster's emission-reduction scenarios in the prompt. They are
+# the most actionable part of a card, at a few extra lines of context.
+PERSONALIZATION_INCLUDE_LEVERS = True
+
+# How many SHAP drivers ("answers that place them in this group") to show.
+PERSONALIZATION_MAX_DRIVERS = 3
+
+# Cap on the group block, in characters. The full block runs to ~1,900 chars
+# (~475 tokens); with LLM_CTX_SIZE at 2048 and three retrieved passages that
+# leaves very little room, so the least important sections are dropped until
+# it fits. 0 disables the cap.
+PERSONALIZATION_MAX_CHARS = 1200
+
 # ---------------- Tool-using agents (pandas code agent + planner) ----------------
 # Fixed dataset(s) the pandas agent is allowed to query. Drop .csv files here.
 DATASETS_DIR = os.path.join(BASE_DIR, "data", "datasets")
