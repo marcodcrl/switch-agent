@@ -40,7 +40,9 @@ class MLInterface:
         self.enable_ml_context = enable_ml_context
         self.source: Optional[SwitchQuestSource] = None
         self.load_error: Optional[str] = None
-        self.bundle_dir = bundle_dir or SWITCHQUEST_BUNDLE
+        # None means "take the configured default"; "" means "explicitly none",
+        # which is a different thing and gets a different message.
+        self.bundle_dir = SWITCHQUEST_BUNDLE if bundle_dir is None else bundle_dir
 
         stale = [k for k, v in legacy.items() if v]
         if stale:
@@ -51,14 +53,8 @@ class MLInterface:
             self._load(repo_path or SWITCHQUEST_PATH)
 
     def _load(self, repo_path: Optional[str]) -> None:
-        if not self.bundle_dir:
-            self.load_error = (
-                "SWITCHQUEST_BUNDLE is not set. Build the bundle with switchquest-xai's "
-                "scripts/run_pipeline.py and point SWITCHQUEST_BUNDLE at outputs/latest/agent_bundle."
-            )
-            print(f"Personalization is OFF: {self.load_error}")
-            self.enable_ml_context = False
-            return
+        # SwitchQuestSource checks the submodule and the bundle up front and
+        # raises something specific; this only has to report it.
         try:
             self.source = SwitchQuestSource(
                 self.bundle_dir,

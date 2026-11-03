@@ -18,7 +18,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from rag.personalization.switchquest_source import (  # noqa: E402
-    ClusterContext, SwitchQuestSource, _norm_key,
+    BUNDLE_FILES, ClusterContext, SwitchQuestSource, _norm_key, check_bundle,
+    ensure_importable,
 )
 from rag.prompts import PERSONALIZATION_NOTE, build_messages  # noqa: E402
 
@@ -266,6 +267,102 @@ class PromptTest(unittest.TestCase):
         self.assertNotIn(PERSONALIZATION_NOTE.format(ml_context="BLOCK"), system)
 
 
+class SubmoduleTest(unittest.TestCase):
+    """switchquest-xai is vendored as a git submodule, so the failure to
+    explain is an un-checked-out submodule, not a missing pip install."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = Path(tempfile.mkdtemp())
+        self.have_switchquest = "switchquest" in sys.modules or self._importable()
+
+    @staticmethod
+    def _importable():
+        try:
+            import switchquest  # noqa: F401
+            return True
+        except ImportError:
+            return False
+
+    def test_empty_submodule_directory_says_so(self):
+        if self.have_switchquest:
+            self.skipTest("switchquest is importable here, so the path is not consulted")
+        with self.assertRaises(ImportError) as cm:
+            ensure_importable(str(self.tmp))
+        self.assertIn("git submodule update --init", str(cm.exception))
+
+    def test_no_path_configured_says_so(self):
+        if self.have_switchquest:
+            self.skipTest("switchquest is importable here, so the path is not consulted")
+        with self.assertRaises(ImportError) as cm:
+            ensure_importable("")
+        self.assertIn("submodule", str(cm.exception))
+
+    def test_a_checked_out_submodule_goes_on_sys_path(self):
+        (self.tmp / "switchquest").mkdir()
+        if self.have_switchquest:
+            self.skipTest("an installed switchquest wins over the path")
+        ensure_importable(str(self.tmp))
+        self.assertIn(str(self.tmp), sys.path)
+        sys.path.remove(str(self.tmp))
+
+
+class BundleCheckTest(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def fill(self, skip=()):
+        for name in BUNDLE_FILES:
+            if name not in skip:
+                (self.tmp / name).write_text("x")
+        return str(self.tmp)
+
+    def test_a_complete_bundle_passes(self):
+        check_bundle(self.fill())
+
+    def test_missing_directory(self):
+        with self.assertRaises(FileNotFoundError) as cm:
+            check_bundle(str(self.tmp / "nope"))
+        self.assertIn("run_pipeline.py", str(cm.exception))
+
+    def test_no_bundle_configured(self):
+        with self.assertRaises(FileNotFoundError) as cm:
+            check_bundle("")
+        self.assertIn("SWITCHQUEST_BUNDLE", str(cm.exception))
+
+    def test_missing_model_explains_the_gitignore(self):
+        """The bundle committed in switchquest-xai has every description but
+        not the classifier, because that repo ignores *.pkl. Cloning the
+        submodule is not enough on its own, and the error has to say so."""
+        with self.assertRaises(FileNotFoundError) as cm:
+            check_bundle(self.fill(skip=("rf_model.pkl",)))
+        message = str(cm.exception)
+        self.assertIn("rf_model.pkl", message)
+        self.assertIn("*.pkl", message)
+        self.assertIn("git add -f", message)
+
+    def test_other_missing_files_are_listed_plainly(self):
+        with self.assertRaises(FileNotFoundError) as cm:
+            check_bundle(self.fill(skip=("questionnaire.yaml", "manifest.json")))
+        message = str(cm.exception)
+        self.assertIn("questionnaire.yaml", message)
+        self.assertIn("manifest.json", message)
+        self.assertNotIn("git add -f", message)
+
+
+class ConfigDefaultsTest(unittest.TestCase):
+    def test_paths_default_into_the_submodule(self):
+        """After `git submodule update --init` the defaults are correct, so a
+        working checkout needs no environment variables."""
+        from core import config
+        self.assertTrue(config.SWITCHQUEST_DIR.endswith("switchquest-xai"))
+        self.assertEqual(config.SWITCHQUEST_PATH, config.SWITCHQUEST_DIR)
+        self.assertTrue(config.SWITCHQUEST_BUNDLE.startswith(config.SWITCHQUEST_DIR))
+        self.assertTrue(config.SWITCHQUEST_BUNDLE.endswith(
+            str(Path("outputs") / "latest" / "agent_bundle")))
+
+
 class InterfaceTest(unittest.TestCase):
     def interface(self, **kw):
         from rag.personalization.ml_interface import MLInterface
@@ -276,6 +373,10 @@ class InterfaceTest(unittest.TestCase):
         self.assertFalse(mli.enable_ml_context)
         self.assertIn("SWITCHQUEST_BUNDLE", mli.load_error)
         self.assertFalse(mli.enrich({"red_meat": "never"}).ok)
+
+    def test_the_reason_reaches_the_caller_not_just_the_log(self):
+        mli = self.interface(enable_ml_context=True, bundle_dir="/nonexistent/bundle")
+        self.assertIsNotNone(mli.enrich({"red_meat": "never"}).error)
 
     def test_a_missing_bundle_directory_is_reported_not_raised(self):
         mli = self.interface(enable_ml_context=True, bundle_dir="/nonexistent/bundle")

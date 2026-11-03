@@ -77,14 +77,28 @@ MODELS_DIR = os.path.join(BASE_DIR, "models")  # local fallback artifacts
 # trains it also prepares the input for it, which is what the local copy got
 # wrong (it skipped feature scaling and so mispredicted the group).
 #
-# Build it there:  python scripts/run_pipeline.py
-# Then:            SWITCHQUEST_BUNDLE=/path/to/outputs/latest/agent_bundle
-# Without it, personalization stays off and /ask says so.
-SWITCHQUEST_BUNDLE = os.environ.get("SWITCHQUEST_BUNDLE", "")
+# switchquest-xai is vendored as a git submodule, so a clone of this
+# repository carries the exact revision of the clustering code it was built
+# against. Nothing to pip install:
+#
+#     git clone --recurse-submodules <this repo>
+#     git submodule update --init          # on an existing clone
+#
+# Both paths below default into the submodule, so the defaults are right once
+# it is checked out. The environment variables override them for a bundle or
+# a checkout kept elsewhere.
+SWITCHQUEST_DIR = os.path.join(BASE_DIR, "switchquest-xai")
 
-# Only needed when switchquest is not installed (pip install -e <repo>):
-# the path to a checkout, added to sys.path before importing it.
-SWITCHQUEST_PATH = os.environ.get("SWITCHQUEST_PATH", "")
+# Added to sys.path before importing switchquest, so no installation step is
+# needed. An installed copy, if there is one, wins.
+SWITCHQUEST_PATH = os.environ.get("SWITCHQUEST_PATH") or SWITCHQUEST_DIR
+
+# The agent bundle: classifier, questionnaire and one card per cluster,
+# written by switchquest-xai's scripts/run_pipeline.py. Without a usable one
+# personalization stays off and /ask says why.
+SWITCHQUEST_BUNDLE = os.environ.get("SWITCHQUEST_BUNDLE") or os.path.join(
+    SWITCHQUEST_DIR, "outputs", "latest", "agent_bundle"
+)
 
 # Include the cluster's emission-reduction scenarios in the prompt. They are
 # the most actionable part of a card, at a few extra lines of context.

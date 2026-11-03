@@ -1,0 +1,4 @@
+[submodule "switchquest-xai"]
+	path = switchquest-xai
+	url = git@github.com:marcodcrl/switchquest-xai.git
+	branch = for_platform

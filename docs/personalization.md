@@ -15,23 +15,52 @@ platform ──profile──> /ask ──> SwitchQuestSource ──> switchquest
 
 ## Setting it up
 
-switchquest must be importable and its **agent bundle** must exist. The bundle
-is not in either repository: the survey responses come from the SWITCH Data
-Lake, and both `data/` and `outputs/` are gitignored there.
+switchquest-xai is a **git submodule** at `switchquest-xai/`, pinned to the
+revision this app was built against. There is nothing to install and no
+version to keep in step by hand.
 
 ```bash
-# 1. build the bundle, in the switchquest-xai checkout, where the survey is
-python scripts/run_pipeline.py            # -> outputs/latest/agent_bundle
-
-# 2. make switchquest importable from this app
-pip install -e /path/to/switchquest-xai
-
-# 3. point this app at the bundle
-export SWITCHQUEST_BUNDLE=/path/to/switchquest-xai/outputs/latest/agent_bundle
+git clone --recurse-submodules git@github.com:marcodcrl/switch-agent.git
+git submodule update --init            # on a clone made without the flag
 ```
 
-If switchquest is not installed, set `SWITCHQUEST_PATH` to the checkout
-instead and it is added to `sys.path`.
+The defaults in `core/config.py` point into the submodule, so a checked-out
+submodule needs no environment variables at all.
+
+### The one manual step: the classifier
+
+The submodule carries the whole agent bundle **except `rf_model.pkl`**:
+switchquest-xai's `.gitignore` excludes `*.pkl`, so the model is not in the
+repository. Copy it in from a pipeline run:
+
+```bash
+cp /path/to/a/run/rf_model.pkl switchquest-xai/outputs/latest/agent_bundle/
+```
+
+or, better, track it there once (it is ~1.7 MB) so a clone is self-sufficient:
+
+```bash
+cd switchquest-xai
+git add -f outputs/latest/agent_bundle/rf_model.pkl && git commit
+```
+
+Until then the API starts and says exactly this, and answers without a group.
+
+### Pointing elsewhere
+
+`SWITCHQUEST_BUNDLE` overrides the bundle path — use it for a bundle built
+outside the submodule. `SWITCHQUEST_PATH` overrides where switchquest itself
+is imported from; an installed copy wins over both.
+
+### Updating the pinned revision
+
+```bash
+git -C switchquest-xai pull origin for_platform
+git add switchquest-xai && git commit -m "Bump switchquest-xai"
+```
+
+Re-run the pipeline afterwards: a bundle and the code that reads it belong to
+the same revision.
 
 Check it at startup. The API prints what it loaded:
 
@@ -47,8 +76,9 @@ answers generically.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `SWITCHQUEST_BUNDLE` | `""` | Path to `agent_bundle`. Empty = personalization off. |
-| `SWITCHQUEST_PATH` | `""` | Checkout to add to `sys.path` when switchquest is not installed. |
+| `SWITCHQUEST_DIR` | `<repo>/switchquest-xai` | The submodule. |
+| `SWITCHQUEST_BUNDLE` | `<submodule>/outputs/latest/agent_bundle` | Path to `agent_bundle`. |
+| `SWITCHQUEST_PATH` | `<submodule>` | Added to `sys.path` so no install is needed. |
 | `PERSONALIZATION_INCLUDE_LEVERS` | `True` | Include the group's emission-reduction scenarios. |
 | `PERSONALIZATION_MAX_DRIVERS` | `3` | How many "answers that place them here" to show. |
 | `PERSONALIZATION_MAX_CHARS` | `1200` | Cap on the block; least important sections drop first. |
@@ -105,6 +135,17 @@ switchquest applies the scaling itself, from the `preprocessing.json` written
 beside the model: the code that trains the model also prepares its input.
 `enricher.py`, `entities.py` and `preprocessing.py` are left in place for
 reference but are no longer imported.
+
+## When it will not start
+
+The loader checks the submodule and the bundle before anything else, so the
+message names the cause:
+
+| Message | Fix |
+|---|---|
+| `... run \`git submodule update --init\`` | The submodule is not checked out. |
+| `Incomplete agent bundle ... missing rf_model.pkl` | See "the one manual step" above. |
+| `No agent bundle at ...` | Build it, or set `SWITCHQUEST_BUNDLE`. |
 
 ## Tests
 

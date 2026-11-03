@@ -9,10 +9,11 @@ of "which group is this user in", not two.
     source = SwitchQuestSource(bundle_dir)
     result = source.enrich(user_profile)   # -> cluster, card, prompt block
 
-The bundle is produced by switchquest-xai's `scripts/run_pipeline.py` and is
-not in either repository (the survey responses come from the SWITCH Data
-Lake). Point `SWITCHQUEST_BUNDLE` at it; without it personalization stays off
-and says so.
+switchquest-xai is vendored as a git submodule, so the defaults in
+`core.config` already point at it and there is nothing to install. The bundle
+it carries is complete except for `rf_model.pkl`, which that repository's
+`.gitignore` excludes (`*.pkl`); see `check_bundle`. Without a usable bundle
+personalization stays off and says why.
 
 Why this replaced the local enricher: the previous code loaded the classifier
 straight from mlruns and looked for the feature scaler at `scaler.pkl`, while
@@ -40,20 +41,71 @@ def _norm_key(value: Any) -> str:
     return " ".join(str(value).strip().lower().split())
 
 
+# Everything AgentService opens. Checked up front so a half-populated bundle
+# names what is missing instead of failing on whichever file it reaches first.
+BUNDLE_FILES = (
+    "manifest.json",
+    "preprocessing.json",
+    "agent_settings.json",
+    "climate_reference.json",
+    "climate_reference.npz",
+    "agent_cluster_cards.json",
+    "agent_climate_knowledge.json",
+    "prompt_template.txt",
+    "questionnaire.yaml",
+    "rf_model.pkl",
+)
+
+
 def ensure_importable(repo_path: Optional[str] = None) -> None:
     """Make `switchquest` importable.
 
-    Normally it is installed (`pip install -e /path/to/switchquest-xai`). When
-    it is not, a configured repo path is added to sys.path so a checkout
-    sitting next to this one still works.
+    It is vendored as a git submodule, so the usual case is adding that
+    directory to sys.path -- no installation step. An installed copy wins if
+    there is one.
     """
     try:
         import switchquest  # noqa: F401
         return
     except ImportError:
         pass
-    if repo_path and os.path.isdir(repo_path) and repo_path not in sys.path:
+    if not repo_path:
+        raise ImportError(
+            "switchquest is not importable and no path was configured. It is a git "
+            "submodule of this repository: run `git submodule update --init`."
+        )
+    if not os.path.isdir(os.path.join(repo_path, "switchquest")):
+        raise ImportError(
+            f"{repo_path} does not contain the switchquest package. If that is the "
+            "submodule, it has not been checked out: run `git submodule update --init`."
+        )
+    if repo_path not in sys.path:
         sys.path.insert(0, repo_path)
+
+
+def check_bundle(bundle_dir: str) -> None:
+    """Fail early, and specifically, on an unusable bundle."""
+    if not bundle_dir:
+        raise FileNotFoundError("No bundle directory configured (SWITCHQUEST_BUNDLE).")
+    if not os.path.isdir(bundle_dir):
+        raise FileNotFoundError(
+            f"No agent bundle at {bundle_dir}. Build it in switchquest-xai with "
+            "`python scripts/run_pipeline.py`, or set SWITCHQUEST_BUNDLE to one."
+        )
+    missing = [name for name in BUNDLE_FILES if not os.path.exists(os.path.join(bundle_dir, name))]
+    if not missing:
+        return
+    message = f"Incomplete agent bundle at {bundle_dir}: missing {', '.join(missing)}."
+    if missing == ["rf_model.pkl"]:
+        # The common one: switchquest-xai's .gitignore excludes *.pkl, so the
+        # bundle it commits carries every description but not the classifier.
+        # Cloning the submodule is therefore not enough on its own.
+        message += (
+            " Everything but the classifier is committed -- switchquest-xai ignores *.pkl, "
+            "so rf_model.pkl is not in the submodule. Copy it in from a pipeline run, or "
+            "track it there with `git add -f outputs/latest/agent_bundle/rf_model.pkl`."
+        )
+    raise FileNotFoundError(message)
 
 
 @dataclass
@@ -100,6 +152,7 @@ class SwitchQuestSource:
                  include_levers: bool = True, max_drivers: int = 3,
                  max_chars: int = 0):
         ensure_importable(repo_path)
+        check_bundle(bundle_dir)
         from switchquest.agent.service import AgentService
 
         self.bundle_dir = bundle_dir

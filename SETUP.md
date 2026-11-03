@@ -36,12 +36,15 @@ nvidia-smi         # should list a GPU (only on a GPU node)
 
 ```bash
 # SSH (requires an SSH key added to your GitHub account)
-git clone git@github.com:marcodcrl/switch-agent.git
+git clone --recurse-submodules git@github.com:marcodcrl/switch-agent.git
 
 # or HTTPS
-# git clone https://github.com/marcodcrl/switch-agent.git
+# git clone --recurse-submodules https://github.com/marcodcrl/switch-agent.git
 
 cd switch-agent
+
+# already cloned without --recurse-submodules?
+git submodule update --init
 ```
 
 ---
@@ -54,7 +57,9 @@ git checkout llamacpp
 git branch        # the active branch is marked with *
 ```
 
-> This repo has **no submodules**. The knowledge-base PDFs (`data/knowledge_base/`), the survey dataset (`data/datasets/unified_surveys.csv`), and the personalization model (`mlruns/`) are all included in the clone.
+> The knowledge-base PDFs (`data/knowledge_base/`) and the survey dataset (`data/datasets/unified_surveys.csv`) are included in the clone.
+>
+> **One submodule:** `switchquest-xai/` holds the dietary clustering that personalizes answers, pinned to the revision this app was built against — hence `--recurse-submodules`. It is optional: without it the agent answers, just without a user's dietary group. One file it needs is not in the repository (`rf_model.pkl`, excluded there by `*.pkl`); the API prints what to do on startup. See [docs/personalization.md](docs/personalization.md).
 
 ---
 
@@ -229,7 +234,7 @@ python -m unittest discover tests
 ```bash
 # --- one-time setup (on a GPU node) ---
 module load cuda-toolkit/12.9
-git clone git@github.com:marcodcrl/switch-agent.git && cd switch-agent
+git clone --recurse-submodules git@github.com:marcodcrl/switch-agent.git && cd switch-agent
 git checkout llamacpp
 conda create -n switch-agent python=3.11 -y
 conda activate switch-agent
