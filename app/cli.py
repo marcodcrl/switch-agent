@@ -29,6 +29,10 @@ from core.config import (
     LLM_GGUF_FILENAME,
     LLM_CTX_SIZE,
     LLM_GPU_LAYERS,
+    LLM_CHAT_FORMAT,
+    LLM_MAX_NEW_TOKENS,
+    LLM_TEMPERATURE,
+    LLM_TOP_P,
     MLRUNS_DIR,
 )
 from llm.loader import LocalLLM
@@ -41,6 +45,10 @@ llm = LocalLLM(
     filename=LLM_GGUF_FILENAME,
     n_ctx=LLM_CTX_SIZE,
     n_gpu_layers=LLM_GPU_LAYERS,
+    chat_format=LLM_CHAT_FORMAT,
+    max_new_tokens=LLM_MAX_NEW_TOKENS,
+    temperature=LLM_TEMPERATURE,
+    top_p=LLM_TOP_P,
 )
 rag_agent = EnhancedRAGAgent(
     llm,

@@ -46,7 +46,15 @@ LLM_CTX_SIZE = 2048*2
 # When GGUF metadata does not carry the template, llama-cpp-python falls back
 # to llama-2 and the model gets control tokens it does not recognise. Set to
 # None for models whose GGUF carries a correct template (Phi-4, Gemma, Qwen).
-LLM_CHAT_FORMAT = "zephyr"
+# None = use the chat template inside the GGUF. That is correct for Gemma,
+# Phi, Qwen and anything else whose metadata carries one, and it is what you
+# want unless a model ships without a template. Set a name only to override
+# (e.g. "zephyr" for TinyLlama-1.1B-Chat, whose GGUF metadata is unreliable).
+#
+# Gemma has NO system role: llm/loader.py detects that and folds the system
+# turn -- persona plus the user's dietary group -- into the first user
+# message, so personalization is not silently dropped.
+LLM_CHAT_FORMAT = None
 
 # Greedy decoding: code generation has one right answer, and sampling noise on
 # a 1.1B model mostly buys wrong column names.
