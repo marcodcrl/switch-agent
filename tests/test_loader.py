@@ -15,9 +15,26 @@ sys.path.insert(0, str(ROOT))
 # The module imports Llama at the top; it is never constructed here.
 sys.modules.setdefault("llama_cpp", types.SimpleNamespace(Llama=object))
 
-from llm.loader import (  # noqa: E402
-    SYSTEMLESS_FORMATS, _supports_system, fold_system_into_user,
-)
+
+def _real_loader():
+    """Load llm/loader.py from disk under its own name.
+
+    tests/test_api.py replaces sys.modules["llm.loader"] with a stub that
+    only carries LocalLLM, so a plain import resolves to that stub whenever
+    it has run first -- which under discovery it has.
+    """
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("_loader_under_test", ROOT / "llm" / "loader.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_loader = _real_loader()
+SYSTEMLESS_FORMATS = _loader.SYSTEMLESS_FORMATS
+_supports_system = _loader._supports_system
+fold_system_into_user = _loader.fold_system_into_user
 
 GEMMA_TEMPLATE = (
     "{{ bos_token }}{% for message in messages %}"
