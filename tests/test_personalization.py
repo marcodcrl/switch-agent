@@ -417,6 +417,30 @@ class PlannerPropagationTest(unittest.TestCase):
                 self.assertEqual(bool((ml or {}).get("ok")), expected)
 
 
+class ProfileWithPersonalizationOffTest(unittest.TestCase):
+    """A profile sent while personalization is unavailable must be
+    distinguishable from no profile at all. Both used to report null."""
+
+    def test_the_interface_reports_why_rather_than_staying_silent(self):
+        from rag.personalization.ml_interface import MLInterface
+
+        mli = MLInterface(enable_ml_context=True, bundle_dir="")
+        self.assertFalse(mli.enable_ml_context)
+        result = mli.enrich({"red_meat": "never"})
+        self.assertFalse(result.ok)
+        self.assertIsNotNone(result.error)
+        # A dict, not None: the caller can tell a profile was supplied.
+        self.assertIn("error", result.to_dict())
+
+
+    def test_the_agent_asks_whenever_a_profile_is_supplied(self):
+        """rag/agent.py must not skip enrich() when personalization is off --
+        that is what collapsed the two cases into one null."""
+        source = (ROOT / "rag" / "agent.py").read_text(encoding="utf-8")
+        self.assertIn("if user_profile:", source)
+        self.assertNotIn("if user_profile and self.enable_ml_context:", source)
+
+
 class InterfaceTest(unittest.TestCase):
     def interface(self, **kw):
         from rag.personalization.ml_interface import MLInterface

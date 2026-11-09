@@ -97,7 +97,12 @@ class EnhancedRAGAgent:
 
         ml_result = None
         ml_context_str = None
-        if user_profile and self.enable_ml_context:
+        if user_profile:
+            # Ask even when personalization is unavailable: enrich() answers
+            # with ok=False and the reason. Short-circuiting on
+            # enable_ml_context instead reported "no profile was sent" and
+            # "a profile was sent but no group could be assigned" the same
+            # way -- as a null -- which is the harder of the two to debug.
             ml_result = self.ml_interface.enrich(user_profile)
             ml_context_str = ml_result.context or None
 
