@@ -33,6 +33,10 @@ class RAGTool:
             "success": bool(result["answer"]),
             "sources": result["sources"],
             "prompt": result["prompt"],
+            # Carry the group assignment out: /ask reports personalization
+            # from this, and the planner rebuilds the result dict, so
+            # anything not named here is lost.
+            "ml": result.get("ml"),
             # RAG is a single LLM call -- no retries -- so its one "step" is
             # just the exact prompt it sent and the answer it got back.
             "steps": [{
@@ -214,6 +218,8 @@ class PlannerAgent:
             "prompt": final.get("prompt"),
             "code": final.get("code"),
             "route": route,
+            # Only the rag tool personalizes; None on every other route.
+            "ml": final.get("ml"),
             # Full step-by-step trace: every "route"/"tool_call"/"judge"/
             # "direct_answer" step the planner took, each with its exact
             # input and output. A "tool_call" step for pandas also carries

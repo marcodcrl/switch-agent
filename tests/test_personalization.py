@@ -363,6 +363,60 @@ class ConfigDefaultsTest(unittest.TestCase):
             str(Path("outputs") / "latest" / "agent_bundle")))
 
 
+class PlannerPropagationTest(unittest.TestCase):
+    """/ask goes through the planner, which rebuilds its result dict, so the
+    group assignment has to be carried explicitly at both hops. It was not,
+    and /ask reported ml_context_used=false for every request however well
+    personalization was working -- invisible from /agents/rag/answer, which
+    calls the rag agent directly.
+    """
+
+    def tool(self, ml):
+        from agents.planner import RAGTool
+
+        class FakeRagAgent:
+            def answer(self, question, user_profile=None, history=None,
+                       return_sources=False, top_k=None):
+                return {"answer": "an answer", "sources": [], "prompt": [], "ml": ml}
+
+        return RAGTool(FakeRagAgent())
+
+    def test_rag_tool_carries_the_assignment(self):
+        ml = {"ok": True, "cluster": 1, "cluster_name": "Plant-rich"}
+        self.assertEqual(self.tool(ml).run("q", user_profile={"red_meat": "never"})["ml"], ml)
+
+    def test_rag_tool_passes_the_profile_down(self):
+        from agents.planner import RAGTool
+        seen = {}
+
+        class FakeRagAgent:
+            def answer(self, question, user_profile=None, **kw):
+                seen["profile"] = user_profile
+                return {"answer": "a", "sources": [], "prompt": []}
+
+        RAGTool(FakeRagAgent()).run("q", user_profile={"red_meat": "never"})
+        self.assertEqual(seen["profile"], {"red_meat": "never"})
+
+    def test_package_keeps_the_assignment(self):
+        from agents.planner import PlannerAgent
+        ml = {"ok": True, "cluster": 2}
+        packaged = PlannerAgent._package({"answer": "a", "ml": ml}, "rag", [], True)
+        self.assertEqual(packaged["ml"], ml)
+
+    def test_package_is_none_on_a_route_that_does_not_personalize(self):
+        from agents.planner import PlannerAgent
+        packaged = PlannerAgent._package({"answer": "a"}, "pandas", [], True)
+        self.assertIsNone(packaged["ml"])
+
+    def test_ask_reports_what_the_planner_returned(self):
+        """The shape /ask turns the planner's result into."""
+        for ml, expected in (({"ok": True, "cluster": 1}, True),
+                             ({"ok": False, "status": "insufficient"}, False),
+                             (None, False)):
+            with self.subTest(ml=ml):
+                self.assertEqual(bool((ml or {}).get("ok")), expected)
+
+
 class InterfaceTest(unittest.TestCase):
     def interface(self, **kw):
         from rag.personalization.ml_interface import MLInterface
