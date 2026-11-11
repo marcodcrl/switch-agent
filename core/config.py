@@ -38,35 +38,29 @@ RAG_SIMILARITY_THRESHOLD = 0.0
 LLM_REPO_ID = "mradermacher/TinyLlama_v1.1_math_code-GGUF"
 LLM_GGUF_FILENAME = "TinyLlama_v1.1_math_code.Q8_0.gguf"
 
-# n_ctx does not extend a model. Asking for more than it was trained on runs
-# attention over positions it never saw, which degrades the output instead of
-# raising.
-LLM_CTX_SIZE = 2048 * 2
+# This model reports gemma4.context_length = 262144. llama.cpp's own
+# n_ctx_train() returns 0 for the gemma4 architecture, which is why the
+# context has to be read from GGUF metadata -- see llm/loader._trained_ctx.
+# The window costs KV cache, so this is a working figure rather than the
+# maximum; raise it if long documents get truncated and the GPU has room.
+LLM_CTX_SIZE = 8192
 
-# Clamp n_ctx down to the trained context read from the GGUF. Off, because
-# the value read back for the deployed model is smaller than the model really
-# supports and the clamp then fails every request with "Requested tokens
-# exceed context window". Turn it back on once the startup line's
-# "(trained: N)" is confirmed correct -- a wrong clamp is loud, an unclamped
-# overrun is silent, and only one of those is debuggable.
-LLM_CLAMP_CTX = False
+# Clamp n_ctx down to the trained context read from the GGUF. Safe to leave
+# on: metadata gives 262144 for this model, well above LLM_CTX_SIZE, so the
+# clamp never fires. It exists for a model that reports a smaller window --
+# running past it degrades the output instead of raising.
+LLM_CLAMP_CTX = True
 
-# The chat template. A name here overrides whatever is in the GGUF.
+# The chat template. None = use the one inside the GGUF, which is correct
+# here: the file carries a template and llama-cpp-python resolves it as
+# "chat_template.default".
 #
-# "gemma" for the deployed model: its GGUF carries NO chat template, so
-# leaving this None made llama-cpp-python fall back to llama-2, which wraps
-# the prompt in [INST] ... [/INST]. Gemma does not recognise that, never
-# reaches a stop token it knows, and keeps completing invented
-# "Question:/Answer:" pairs instead of answering once.
-#
-# Naming it matters for a second reason: Gemma has no system role. llm/loader
-# treats "gemma" as system-less and folds the system turn -- the persona plus
-# the user's dietary group -- into the first user message, so personalization
-# is not quietly dropped. With None and no template in the file, it could not
-# know that.
-#
-# Use None only for a model whose GGUF does carry a correct template.
-LLM_CHAT_FORMAT = "gemma"
+# Do NOT name "gemma". That swaps in llama-cpp-python's own built-in Gemma
+# template, whose <start_of_turn>/<end_of_turn> markers are not special
+# tokens in this tokenizer. They then reach the model as ordinary words, it
+# sees a document rather than a conversation, and it echoes the prompt back
+# instead of answering.
+LLM_CHAT_FORMAT = None
 
 # Greedy decoding: code generation has one right answer, and sampling noise on
 # a 1.1B model mostly buys wrong column names.

@@ -65,6 +65,14 @@ class SupportsSystemTest(unittest.TestCase):
         """Gemma's template loops over roles and never names `system`."""
         self.assertFalse(_supports_system(model(GEMMA_TEMPLATE), None))
 
+    def test_a_template_that_only_rejects_system_is_systemless(self):
+        """Gemma names the system role solely to raise on it. Reading that as
+        support would hand it a system turn and fail the render."""
+        gemma4 = ("{% if messages[0]['role'] == 'system' %}"
+                  "{{ raise_exception('System role not supported') }}{% endif %}"
+                  "{% for message in messages %}<start_of_turn>{{ message['role'] }}")
+        self.assertFalse(_supports_system(model(gemma4), None))
+
     def test_a_template_mentioning_system_is_trusted(self):
         self.assertTrue(_supports_system(model(CHATML_TEMPLATE), None))
 
@@ -119,6 +127,18 @@ class TrainedContextTest(unittest.TestCase):
 
     def test_nothing_to_go_on(self):
         self.assertIsNone(self.trained(self.model({})))
+
+    def test_an_accessor_returning_zero_falls_through(self):
+        """llama.cpp returns 0 from n_ctx_train() for architectures it does
+        not know -- gemma4 among them -- so the metadata has to be read."""
+        m = self.model({"general.architecture": "gemma4",
+                        "gemma4.context_length": "262144"}, n_ctx_train=0)
+        self.assertEqual(self.trained(m), 262144)
+
+    def test_a_string_context_length_is_parsed(self):
+        """GGUF metadata hands these back as strings."""
+        m = self.model({"general.architecture": "gemma4", "gemma4.context_length": "262144"})
+        self.assertEqual(self.trained(m), 262144)
 
     def test_a_broken_accessor_falls_through_to_metadata(self):
         m = types.SimpleNamespace(metadata={"a.context_length": 8192})

@@ -81,7 +81,15 @@ def _supports_system(model, chat_format: Optional[str]) -> bool:
     if chat_format:
         return chat_format.lower() not in SYSTEMLESS_FORMATS
     template = (getattr(model, "metadata", None) or {}).get("tokenizer.chat_template") or ""
-    return "system" in template.lower() if template else True
+    if not template:
+        return True
+    lowered = template.lower()
+    # Gemma's template names the system role only to reject it, with a
+    # raise_exception. Reading that as "it has a system role" would hand it
+    # one and fail the render, so the two cases are told apart here.
+    if "system" in lowered and "raise_exception" in lowered:
+        return False
+    return "system" in lowered
 
 
 def fold_system_into_user(messages: List[Dict[str, str]]) -> List[Dict[str, str]]:
