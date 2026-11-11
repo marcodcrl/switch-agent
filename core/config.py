@@ -40,7 +40,13 @@ LLM_GGUF_FILENAME = "TinyLlama_v1.1_math_code.Q8_0.gguf"
 # more context, it just lets llama.cpp run attention past positions the model
 # never saw, which degenerates into token soup instead of raising. LocalLLM
 # clamps to the GGUF's own trained context, so this is belt and braces.
-LLM_CTX_SIZE = 2048*2
+LLM_CTX_SIZE = 2048 * 2
+
+# Clamp n_ctx down to the context the model was actually trained at, read
+# from the GGUF. Running past it does not raise -- it degrades the output --
+# so clamping turns a silent problem into a visible one. Set False if the
+# detected value looks wrong for your model; the startup line prints it.
+LLM_CLAMP_CTX = True
 
 # TinyLlama-1.1B-Chat uses the Zephyr template (<|system|>/<|user|>/<|assistant|>).
 # When GGUF metadata does not carry the template, llama-cpp-python falls back

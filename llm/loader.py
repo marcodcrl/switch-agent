@@ -32,22 +32,40 @@ from llama_cpp import Llama
 SYSTEMLESS_FORMATS = {"gemma", "gemma2"}
 
 def _trained_ctx(model) -> Optional[int]:
-    """The context length the model was trained at, or None if unknowable."""
+    """The context length the model was trained at, or None if unknowable.
+
+    llama.cpp's own `n_ctx_train` is authoritative. The metadata fallback is
+    deliberately fussy: a multimodal GGUF carries a `.context_length` for its
+    vision tower too, and that one is small, so the architecture's own key is
+    preferred and the largest candidate wins over an arbitrary first match.
+    """
     try:
         value = int(model._model.n_ctx_train())
         if value > 0:
             return value
     except Exception:
         pass
-    for key, value in (getattr(model, "metadata", None) or {}).items():
+
+    metadata = getattr(model, "metadata", None) or {}
+    architecture = str(metadata.get("general.architecture") or "").strip()
+    if architecture:
+        try:
+            value = int(metadata[f"{architecture}.context_length"])
+            if value > 0:
+                return value
+        except (KeyError, TypeError, ValueError):
+            pass
+
+    candidates = []
+    for key, value in metadata.items():
         if key.endswith(".context_length"):
             try:
                 parsed = int(value)
             except (TypeError, ValueError):
                 continue
             if parsed > 0:
-                return parsed
-    return None
+                candidates.append(parsed)
+    return max(candidates) if candidates else None
 
 
 def _supports_system(model, chat_format: Optional[str]) -> bool:
@@ -91,6 +109,7 @@ class LocalLLM:
         n_ctx: int = 4096,
         n_gpu_layers: int = -1,
         chat_format: Optional[str] = None,
+        clamp_ctx: bool = True,
         max_new_tokens: int = 256,
         temperature: float = 0.1,
         top_p: float = 0.9,
@@ -111,7 +130,10 @@ class LocalLLM:
         self.model = self._load(repo_id, filename, n_ctx, n_gpu_layers, verbose, extra)
 
         trained = _trained_ctx(self.model)
-        if trained and n_ctx > trained:
+        if trained and n_ctx > trained and not clamp_ctx:
+            print(f"  !! n_ctx={n_ctx} exceeds the detected trained context of {trained}, "
+                  f"but clamping is off (LLM_CLAMP_CTX). Output past {trained} tokens is unreliable.")
+        elif trained and n_ctx > trained:
             print(f"  !! n_ctx={n_ctx} exceeds this model's trained context of {trained}; "
                   f"reloading clamped to {trained}. Running past it degrades output silently.")
             self.model = self._load(repo_id, filename, trained, n_gpu_layers, verbose, extra)
@@ -148,10 +170,18 @@ class LocalLLM:
         budget = max_new_tokens or self.max_new_tokens
         self.last_prompt_tokens = self.prompt_tokens(messages)
         if self.last_prompt_tokens + budget > self.n_ctx:
-            # llama.cpp truncates rather than raising, and the damage only
-            # shows up later as a nonsense answer.
-            print(f"  !! prompt {self.last_prompt_tokens} tok + reply {budget} tok > n_ctx "
-                  f"{self.n_ctx}. Output past this point is unreliable.", file=sys.stderr)
+            # llama.cpp raises here with only the two numbers. Say which
+            # knobs move them, since the answer is never "retry".
+            raise ValueError(
+                f"Prompt is {self.last_prompt_tokens} tokens and the reply budget is {budget}, "
+                f"over this model's {self.n_ctx}-token window"
+                + (f" (clamped to its trained {self.trained_ctx})" if self.trained_ctx and
+                   self.trained_ctx < self.n_ctx + 1 and self.n_ctx == self.trained_ctx else "")
+                + ". Shorten the prompt (SCHEMA_SAMPLE_VALUES, PERSONALIZATION_MAX_CHARS, "
+                "DEFAULT_ANSWER_TOP_K), lower the reply budget (LLM_MAX_NEW_TOKENS), or raise "
+                "LLM_CTX_SIZE if the model really supports more -- and if the trained context "
+                "above looks wrong, set LLM_CLAMP_CTX = False."
+            )
 
         result = self.model.create_chat_completion(
             messages=messages,
