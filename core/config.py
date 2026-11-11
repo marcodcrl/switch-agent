@@ -32,24 +32,29 @@ RERANK_TOP_N = 5
 RAG_SIMILARITY_THRESHOLD = 0.0
 
 # ---------------- LLM (llama.cpp GGUF, auto-downloaded from HF) ----------------
-# Deployed on Gemma. The server overrides LLM_REPO_ID / LLM_GGUF_FILENAME for
-# the build it runs; the values here are the ones this branch was developed
-# against.
-LLM_REPO_ID = "mradermacher/TinyLlama_v1.1_math_code-GGUF"
-LLM_GGUF_FILENAME = "TinyLlama_v1.1_math_code.Q8_0.gguf"
+# The deployed model. Every value in this block is chosen for it, so changing
+# one of these means revisiting the rest.
+#
+# Environment-overridable on purpose: editing this file on a server means the
+# next `git pull` either clobbers the edit or conflicts with it. That is not
+# hypothetical -- a pull silently put TinyLlama back under a config tuned for
+# Gemma, and the symptoms (a 2048-token window, a llama-2 chat template,
+# prompts that no longer fit) all looked like bugs in the code.
+LLM_REPO_ID = os.environ.get("LLM_REPO_ID", "unsloth/gemma-4-31B-it-GGUF")
+LLM_GGUF_FILENAME = os.environ.get("LLM_GGUF_FILENAME", "gemma-4-31B-it-Q8_0.gguf")
 
 # This model reports gemma4.context_length = 262144. llama.cpp's own
 # n_ctx_train() returns 0 for the gemma4 architecture, which is why the
 # context has to be read from GGUF metadata -- see llm/loader._trained_ctx.
 # The window costs KV cache, so this is a working figure rather than the
 # maximum; raise it if long documents get truncated and the GPU has room.
-LLM_CTX_SIZE = 8192
+LLM_CTX_SIZE = int(os.environ.get("LLM_CTX_SIZE", 8192))
 
 # Clamp n_ctx down to the trained context read from the GGUF. Safe to leave
 # on: metadata gives 262144 for this model, well above LLM_CTX_SIZE, so the
 # clamp never fires. It exists for a model that reports a smaller window --
 # running past it degrades the output instead of raising.
-LLM_CLAMP_CTX = True
+LLM_CLAMP_CTX = os.environ.get("LLM_CLAMP_CTX", "1") not in ("0", "false", "False")
 
 # The chat template. None = use the one inside the GGUF, which is correct
 # here: the file carries a template and llama-cpp-python resolves it as
@@ -60,7 +65,7 @@ LLM_CLAMP_CTX = True
 # tokens in this tokenizer. They then reach the model as ordinary words, it
 # sees a document rather than a conversation, and it echoes the prompt back
 # instead of answering.
-LLM_CHAT_FORMAT = None
+LLM_CHAT_FORMAT = os.environ.get("LLM_CHAT_FORMAT") or None
 
 # Greedy decoding: code generation has one right answer, and sampling noise on
 # a 1.1B model mostly buys wrong column names.
