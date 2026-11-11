@@ -16,21 +16,6 @@ from agents.prompts import (
     parse_route,
 )
 from core.config import MAX_PLANNER_ITERS
-
-# The router answers in one word, but a model that thinks out loud spends its
-# budget on the thought first: "<|thought|>\n<channel|>pandas" is already
-# nine tokens. At the old budget of 10 the decision was the last token that
-# fit, and a slightly longer thought pushed it out of the reply altogether,
-# leaving the route to be guessed from a half-finished sentence.
-ROUTER_MAX_TOKENS = 48
-
-# Words that mean "compute something over the respondents". Without one of
-# these there is no number to produce, so the pandas agent cannot be right.
-QUANTITATIVE_RE = re.compile(
-    r"\b(how many|how much|how often do respondents|count|number of|total|sum|"
-    r"average|mean|median|percentage|percent|share of|proportion|distribution|"
-    r"most common|least common|highest|lowest|correlat\w*|compare\w*|per cent)\b"
-)
 from rag.prompts import build_messages as build_chat_messages
 
 
@@ -108,19 +93,10 @@ class PlannerAgent:
         return rag_tool._agent.enricher if rag_tool else None
 
     def _mentions_dataset_column(self, question: str) -> bool:
-        """A column name AND something to compute.
-
-        The name alone is too weak a signal: "Age" and "Gender" are columns,
-        so "what is a good age to change your diet?" was being forced to the
-        pandas agent, which can only answer with a number. The shortcut now
-        fires only when the question also asks for one.
-        """
         if "pandas" not in self.tools or not self._pandas_columns:
             return False
         q_lower = question.lower()
-        if not any(re.search(rf"\b{re.escape(col)}\b", q_lower) for col in self._pandas_columns):
-            return False
-        return bool(QUANTITATIVE_RE.search(q_lower))
+        return any(re.search(rf"\b{re.escape(col)}\b", q_lower) for col in self._pandas_columns)
 
     def _route(self, question: str) -> Dict[str, Any]:
         """Returns {"route", "input", "output"} -- `input`/`output` are
@@ -134,7 +110,7 @@ class PlannerAgent:
                 "output": {"matched_column": True, "chosen_route": "pandas", "note": "deterministic shortcut, no LLM call"},
             }
         messages = build_router_messages(question, self.dataset_summary)
-        raw = self.llm.generate(messages=messages, max_new_tokens=ROUTER_MAX_TOKENS)
+        raw = self.llm.generate(messages=messages, max_new_tokens=10)
         route = parse_route(raw)
         return {
             "route": route,

@@ -4,10 +4,7 @@ principle as rag/prompts.py, so wording stays consistent across retries and
 between the CLI / API / Streamlit call sites.
 """
 import json
-import re
 from typing import List, Optional
-
-from core.text import strip_reasoning
 
 PANDAS_SYSTEM_PROMPT = """You are a Python data analyst. You write short pandas code snippets to answer questions about a dataframe called `df`, which is already loaded for you.
 
@@ -73,61 +70,33 @@ def build_pandas_messages(question: str, schema: str, failed_attempts: Optional[
     ]
 
 
-ROUTER_PROMPT = """You are a router. Choose the one tool that should answer the question. Reply with exactly one word and nothing else.
+ROUTER_PROMPT = """You are a router. Given a user's question, decide which tool should answer it. Respond with exactly one word -- no punctuation, no explanation.
 
-- rag: anything answered from documents -- concepts, explanations, definitions, mechanisms, research findings, policy, recommendations, advice. This is the usual answer.
-- pandas: ONLY when the question asks for a number computed over the survey respondents below -- a count, an average, a percentage, a distribution. If no number has to be calculated, it is not pandas.
-- none: greetings and small talk.
+Tools:
+- "pandas": the question needs a calculation, count, filter, or statistic over the dataset described below.
+- "rag": the question is about general knowledge / documents in the knowledge base (concepts, explanations, facts).
+- "none": the question is small talk, a greeting, or doesn't need either tool.
 
-The survey holds individual people's answers: {dataset_summary}
-
-Question: How many respondents eat red meat almost every day?
-Answer: pandas
-Question: Why is red meat associated with higher greenhouse gas emissions?
-Answer: rag
-Question: What percentage of people said they would change their diet?
-Answer: pandas
-Question: What role does consumer trust play in building local food networks?
-Answer: rag
-Question: Good morning
-Answer: none
+Dataset available to "pandas": {dataset_summary}
 
 Question: {question}
-Answer:"""
+
+Answer with exactly one of: pandas, rag, none"""
 
 
 def build_router_messages(question: str, dataset_summary: str) -> list:
     return [{"role": "user", "content": ROUTER_PROMPT.format(question=question, dataset_summary=dataset_summary)}]
 
 
-ROUTES = ("pandas", "rag", "none")
-
-
 def parse_route(raw: str) -> str:
-    """Pull a valid route label out of the model's reply.
-
-    Read line by line from the end, because the decision is the last thing a
-    model says. A line that is exactly a label is taken as the answer; a line
-    naming exactly one label is taken as the answer; a line naming several --
-    the prompt echoed back, or reasoning weighing them up -- decides nothing
-    and the search continues.
-
-    The first version scanned the labels in a fixed order and returned the
-    first one found anywhere, so any reply mentioning "pandas" went to
-    pandas, including one ruling it out. Falling back to "rag" is deliberate:
-    it is the tool that can answer any question, and a wrong pandas route
-    costs the answer its retrieval and its personalization.
-    """
-    cleaned = strip_reasoning(raw or "").lower()
-    lines = [ln for ln in (re.sub(r"[^a-z]+", " ", ln).strip() for ln in cleaned.splitlines()) if ln]
-
-    for line in reversed(lines):
-        if line in ROUTES:
-            return line
-    for line in reversed(lines):
-        named = {route for route in ROUTES if re.search(rf"\b{route}\b", line)}
-        if len(named) == 1:
-            return named.pop()
+    """Pull a valid route label out of the model's reply. Small models
+    sometimes add stray words, so this checks substrings rather than
+    requiring an exact match, and falls back to "rag" (the safest general
+    default) if nothing recognizable comes back."""
+    cleaned = raw.strip().lower()
+    for label in ("pandas", "rag", "none"):
+        if label in cleaned:
+            return label
     return "rag"
 
 
