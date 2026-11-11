@@ -24,12 +24,12 @@ Whatever it resolves, it prints -- none of the above is visible otherwise.
 import sys
 from typing import Any, Dict, List, Optional
 
+from core.text import strip_reasoning
 from llama_cpp import Llama
 
 # Registered chat formats whose template has no system role. Anything here
 # gets its system message folded into the first user turn.
 SYSTEMLESS_FORMATS = {"gemma", "gemma2"}
-
 
 def _trained_ctx(model) -> Optional[int]:
     """The context length the model was trained at, or None if unknowable."""
@@ -159,4 +159,4 @@ class LocalLLM:
             temperature=self.temperature,
             top_p=self.top_p,
         )
-        return result["choices"][0]["message"]["content"].strip()
+        return strip_reasoning(result["choices"][0]["message"]["content"])

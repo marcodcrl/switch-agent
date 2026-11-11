@@ -6,6 +6,8 @@ between the CLI / API / Streamlit call sites.
 import json
 from typing import List, Optional
 
+from core.text import strip_reasoning
+
 PANDAS_SYSTEM_PROMPT = """You are a Python data analyst. You write short pandas code snippets to answer questions about a dataframe called `df`, which is already loaded for you.
 
 Rules:
@@ -88,16 +90,22 @@ def build_router_messages(question: str, dataset_summary: str) -> list:
     return [{"role": "user", "content": ROUTER_PROMPT.format(question=question, dataset_summary=dataset_summary)}]
 
 
+ROUTES = ("pandas", "rag", "none")
+
+
 def parse_route(raw: str) -> str:
-    """Pull a valid route label out of the model's reply. Small models
-    sometimes add stray words, so this checks substrings rather than
-    requiring an exact match, and falls back to "rag" (the safest general
-    default) if nothing recognizable comes back."""
-    cleaned = raw.strip().lower()
-    for label in ("pandas", "rag", "none"):
-        if label in cleaned:
-            return label
-    return "rag"
+    """Pull a valid route label out of the model's reply.
+
+    Substring matching, because models add stray words around the one word
+    they were asked for -- but by POSITION, taking the label the reply
+    settles on last. Scanning the labels in a fixed order instead meant any
+    reply mentioning "pandas" anywhere went to pandas, so a model reasoning
+    aloud ("this is not a pandas question, use rag") was routed to the wrong
+    tool by its own explanation. Falls back to "rag", the safe default.
+    """
+    cleaned = strip_reasoning(raw or "").lower()
+    found = [(cleaned.rfind(label), label) for label in ROUTES if label in cleaned]
+    return max(found)[1] if found else "rag"
 
 
 JUDGE_PROMPT = """A user asked a question and a tool produced an answer. Decide if the answer actually satisfies the question. A refusal, an "I don't know", or an answer that doesn't address the question is NOT satisfying.
