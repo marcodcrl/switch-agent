@@ -76,9 +76,18 @@ class ParseRouteTest(unittest.TestCase):
         self.assertEqual(self.parse("This is not a pandas question, so: rag"), "rag")
         self.assertEqual(self.parse("<|thought|>not rag, needs a calculation<channel|>pandas"), "pandas")
 
-    def test_the_last_decision_wins(self):
-        self.assertEqual(self.parse("rag ... actually pandas"), "pandas")
-        self.assertEqual(self.parse("pandas ... actually none"), "none")
+    def test_a_decision_on_its_own_line_is_taken(self):
+        self.assertEqual(self.parse("Let me think about this.\npandas"), "pandas")
+        self.assertEqual(self.parse("Reasoning here\nAnswer: none"), "none")
+
+    def test_an_echo_of_the_prompt_decides_nothing(self):
+        """"Answer with exactly one of: pandas, rag, none" echoed back names
+        all three. Guessing from it is worse than the safe default."""
+        self.assertEqual(self.parse("pandas, rag, none"), "rag")
+        self.assertEqual(self.parse("Answer with exactly one of: pandas, rag, none"), "rag")
+
+    def test_an_ambiguous_line_falls_through_to_a_clear_one(self):
+        self.assertEqual(self.parse("either pandas or rag\npandas"), "pandas")
 
     def test_unrecognisable_output_falls_back_to_rag(self):
         self.assertEqual(self.parse("I am not sure what to do"), "rag")
@@ -91,3 +100,67 @@ class ParseRouteTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ShortcutTest(unittest.TestCase):
+    """The deterministic pandas shortcut: a column name AND a number to compute."""
+
+    def planner(self, columns=("age", "gender", "how often do you eat legumes?")):
+        from agents.planner import PlannerAgent
+        p = PlannerAgent.__new__(PlannerAgent)
+        p.tools = {"pandas": object(), "rag": object()}
+        p._pandas_columns = list(columns)
+        return p
+
+    # The question that was misrouted on the server.
+    SFSC = ("How do short food supply chains (SFSCs) contribute to the development of "
+            "sustainable food systems through alternative economic rules and social "
+            "relationships, and what role do embeddedness, economic practices, and scaling "
+            "up play in promoting sustainability and local development?")
+
+    def test_the_conceptual_question_does_not_trigger_the_shortcut(self):
+        self.assertFalse(self.planner()._mentions_dataset_column(self.SFSC))
+
+    def test_a_column_name_alone_is_not_enough(self):
+        """'Age' is a column, but this wants an explanation, not a number."""
+        self.assertFalse(self.planner()._mentions_dataset_column(
+            "What is a good age to start eating more sustainably?"))
+
+    def test_a_column_plus_a_calculation_fires(self):
+        for q in ("What is the average age of respondents?",
+                  "How many respondents selected Other for gender?",
+                  "What is the distribution of age in the survey?"):
+            self.assertTrue(self.planner()._mentions_dataset_column(q), q)
+
+    def test_a_calculation_without_a_column_does_not_fire(self):
+        """Left to the router, which may still pick pandas -- the shortcut
+        only claims the cases it is certain about."""
+        self.assertFalse(self.planner()._mentions_dataset_column(
+            "How many people in the world are vegetarian?"))
+
+    def test_no_pandas_tool_means_no_shortcut(self):
+        p = self.planner()
+        p.tools = {"rag": object()}
+        self.assertFalse(p._mentions_dataset_column("What is the average age of respondents?"))
+
+
+class RouterPromptTest(unittest.TestCase):
+    def test_rag_is_offered_first_and_described_as_the_usual_answer(self):
+        from agents.prompts import ROUTER_PROMPT
+        self.assertLess(ROUTER_PROMPT.index("- rag:"), ROUTER_PROMPT.index("- pandas:"))
+        self.assertIn("usual answer", ROUTER_PROMPT)
+
+    def test_pandas_is_defined_narrowly(self):
+        from agents.prompts import ROUTER_PROMPT
+        self.assertIn("ONLY when", ROUTER_PROMPT)
+        self.assertIn("If no number has to be calculated", ROUTER_PROMPT)
+
+    def test_worked_examples_cover_all_three_routes(self):
+        from agents.prompts import ROUTER_PROMPT
+        for route in ("Answer: pandas", "Answer: rag", "Answer: none"):
+            self.assertIn(route, ROUTER_PROMPT)
+
+    def test_the_budget_allows_for_a_thinking_preamble(self):
+        """'<|thought|>\\n<channel|>pandas' is nine tokens on its own."""
+        from agents.planner import ROUTER_MAX_TOKENS
+        self.assertGreaterEqual(ROUTER_MAX_TOKENS, 32)

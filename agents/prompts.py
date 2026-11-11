@@ -4,6 +4,7 @@ principle as rag/prompts.py, so wording stays consistent across retries and
 between the CLI / API / Streamlit call sites.
 """
 import json
+import re
 from typing import List, Optional
 
 from core.text import strip_reasoning
@@ -72,18 +73,27 @@ def build_pandas_messages(question: str, schema: str, failed_attempts: Optional[
     ]
 
 
-ROUTER_PROMPT = """You are a router. Given a user's question, decide which tool should answer it. Respond with exactly one word -- no punctuation, no explanation.
+ROUTER_PROMPT = """You are a router. Choose the one tool that should answer the question. Reply with exactly one word and nothing else.
 
-Tools:
-- "pandas": the question needs a calculation, count, filter, or statistic over the dataset described below.
-- "rag": the question is about general knowledge / documents in the knowledge base (concepts, explanations, facts).
-- "none": the question is small talk, a greeting, or doesn't need either tool.
+- rag: anything answered from documents -- concepts, explanations, definitions, mechanisms, research findings, policy, recommendations, advice. This is the usual answer.
+- pandas: ONLY when the question asks for a number computed over the survey respondents below -- a count, an average, a percentage, a distribution. If no number has to be calculated, it is not pandas.
+- none: greetings and small talk.
 
-Dataset available to "pandas": {dataset_summary}
+The survey holds individual people's answers: {dataset_summary}
+
+Question: How many respondents eat red meat almost every day?
+Answer: pandas
+Question: Why is red meat associated with higher greenhouse gas emissions?
+Answer: rag
+Question: What percentage of people said they would change their diet?
+Answer: pandas
+Question: What role does consumer trust play in building local food networks?
+Answer: rag
+Question: Good morning
+Answer: none
 
 Question: {question}
-
-Answer with exactly one of: pandas, rag, none"""
+Answer:"""
 
 
 def build_router_messages(question: str, dataset_summary: str) -> list:
@@ -96,16 +106,29 @@ ROUTES = ("pandas", "rag", "none")
 def parse_route(raw: str) -> str:
     """Pull a valid route label out of the model's reply.
 
-    Substring matching, because models add stray words around the one word
-    they were asked for -- but by POSITION, taking the label the reply
-    settles on last. Scanning the labels in a fixed order instead meant any
-    reply mentioning "pandas" anywhere went to pandas, so a model reasoning
-    aloud ("this is not a pandas question, use rag") was routed to the wrong
-    tool by its own explanation. Falls back to "rag", the safe default.
+    Read line by line from the end, because the decision is the last thing a
+    model says. A line that is exactly a label is taken as the answer; a line
+    naming exactly one label is taken as the answer; a line naming several --
+    the prompt echoed back, or reasoning weighing them up -- decides nothing
+    and the search continues.
+
+    The first version scanned the labels in a fixed order and returned the
+    first one found anywhere, so any reply mentioning "pandas" went to
+    pandas, including one ruling it out. Falling back to "rag" is deliberate:
+    it is the tool that can answer any question, and a wrong pandas route
+    costs the answer its retrieval and its personalization.
     """
     cleaned = strip_reasoning(raw or "").lower()
-    found = [(cleaned.rfind(label), label) for label in ROUTES if label in cleaned]
-    return max(found)[1] if found else "rag"
+    lines = [ln for ln in (re.sub(r"[^a-z]+", " ", ln).strip() for ln in cleaned.splitlines()) if ln]
+
+    for line in reversed(lines):
+        if line in ROUTES:
+            return line
+    for line in reversed(lines):
+        named = {route for route in ROUTES if re.search(rf"\b{route}\b", line)}
+        if len(named) == 1:
+            return named.pop()
+    return "rag"
 
 
 JUDGE_PROMPT = """A user asked a question and a tool produced an answer. Decide if the answer actually satisfies the question. A refusal, an "I don't know", or an answer that doesn't address the question is NOT satisfying.
