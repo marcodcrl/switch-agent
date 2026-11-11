@@ -32,36 +32,41 @@ RERANK_TOP_N = 5
 RAG_SIMILARITY_THRESHOLD = 0.0
 
 # ---------------- LLM (llama.cpp GGUF, auto-downloaded from HF) ----------------
-# This branch is pinned to TinyLlama-1.1B. Every value below is chosen for
-# that model specifically -- see docs/tinyllama.md before changing any of it.
+# Deployed on Gemma. The server overrides LLM_REPO_ID / LLM_GGUF_FILENAME for
+# the build it runs; the values here are the ones this branch was developed
+# against.
 LLM_REPO_ID = "mradermacher/TinyLlama_v1.1_math_code-GGUF"
 LLM_GGUF_FILENAME = "TinyLlama_v1.1_math_code.Q8_0.gguf"
-# TinyLlama-1.1B was TRAINED at 2048. A larger n_ctx does not give the model
-# more context, it just lets llama.cpp run attention past positions the model
-# never saw, which degenerates into token soup instead of raising. LocalLLM
-# clamps to the GGUF's own trained context, so this is belt and braces.
+
+# n_ctx does not extend a model. Asking for more than it was trained on runs
+# attention over positions it never saw, which degrades the output instead of
+# raising.
 LLM_CTX_SIZE = 2048 * 2
 
-# Clamp n_ctx down to the context the model was actually trained at, read
-# from the GGUF. Running past it does not raise -- it degrades the output --
-# so clamping turns a silent problem into a visible one. Set False when the
-# detected value is wrong for your model; the startup line prints it, and a
-# multimodal GGUF can report its vision tower's small window instead.
-LLM_CLAMP_CTX = True
+# Clamp n_ctx down to the trained context read from the GGUF. Off, because
+# the value read back for the deployed model is smaller than the model really
+# supports and the clamp then fails every request with "Requested tokens
+# exceed context window". Turn it back on once the startup line's
+# "(trained: N)" is confirmed correct -- a wrong clamp is loud, an unclamped
+# overrun is silent, and only one of those is debuggable.
+LLM_CLAMP_CTX = False
 
-# TinyLlama-1.1B-Chat uses the Zephyr template (<|system|>/<|user|>/<|assistant|>).
-# When GGUF metadata does not carry the template, llama-cpp-python falls back
-# to llama-2 and the model gets control tokens it does not recognise. Set to
-# None for models whose GGUF carries a correct template (Phi-4, Gemma, Qwen).
-# None = use the chat template inside the GGUF. That is correct for Gemma,
-# Phi, Qwen and anything else whose metadata carries one, and it is what you
-# want unless a model ships without a template. Set a name only to override
-# (e.g. "zephyr" for TinyLlama-1.1B-Chat, whose GGUF metadata is unreliable).
+# The chat template. A name here overrides whatever is in the GGUF.
 #
-# Gemma has NO system role: llm/loader.py detects that and folds the system
-# turn -- persona plus the user's dietary group -- into the first user
-# message, so personalization is not silently dropped.
-LLM_CHAT_FORMAT = None
+# "gemma" for the deployed model: its GGUF carries NO chat template, so
+# leaving this None made llama-cpp-python fall back to llama-2, which wraps
+# the prompt in [INST] ... [/INST]. Gemma does not recognise that, never
+# reaches a stop token it knows, and keeps completing invented
+# "Question:/Answer:" pairs instead of answering once.
+#
+# Naming it matters for a second reason: Gemma has no system role. llm/loader
+# treats "gemma" as system-less and folds the system turn -- the persona plus
+# the user's dietary group -- into the first user message, so personalization
+# is not quietly dropped. With None and no template in the file, it could not
+# know that.
+#
+# Use None only for a model whose GGUF does carry a correct template.
+LLM_CHAT_FORMAT = "gemma"
 
 # Greedy decoding: code generation has one right answer, and sampling noise on
 # a 1.1B model mostly buys wrong column names.
