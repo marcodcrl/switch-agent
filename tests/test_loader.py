@@ -78,6 +78,55 @@ class SupportsSystemTest(unittest.TestCase):
         self.assertEqual(SYSTEMLESS_FORMATS, {f.lower() for f in SYSTEMLESS_FORMATS})
 
 
+class TrainedContextTest(unittest.TestCase):
+    """Detecting the model's real context window.
+
+    Wrong in either direction is costly: too low and every request dies on a
+    window that is not really that small, too high and the model degrades
+    past its trained positions without saying so.
+    """
+
+    def setUp(self):
+        self.trained = _loader._trained_ctx
+
+    def model(self, metadata=None, n_ctx_train=None):
+        m = types.SimpleNamespace(metadata=metadata or {})
+        if n_ctx_train is not None:
+            m._model = types.SimpleNamespace(n_ctx_train=lambda: n_ctx_train)
+        return m
+
+    def test_llama_cpps_own_value_wins(self):
+        m = self.model({"general.architecture": "gemma3", "gemma3.context_length": 8192},
+                       n_ctx_train=131072)
+        self.assertEqual(self.trained(m), 131072)
+
+    def test_falls_back_to_the_architectures_own_key(self):
+        m = self.model({"general.architecture": "gemma3",
+                        "gemma3.context_length": 131072,
+                        "clip.vision.context_length": 2048})
+        self.assertEqual(self.trained(m), 131072)
+
+    def test_a_vision_towers_small_window_never_wins(self):
+        """A multimodal GGUF carries a second, much smaller context_length.
+        Taking the first match clamped the model to it."""
+        m = self.model({"clip.vision.context_length": 2048, "gemma3.context_length": 131072})
+        self.assertEqual(self.trained(m), 131072)
+
+    def test_unparseable_values_are_skipped(self):
+        m = self.model({"general.architecture": "x", "x.context_length": "not a number",
+                        "y.context_length": 4096})
+        self.assertEqual(self.trained(m), 4096)
+
+    def test_nothing_to_go_on(self):
+        self.assertIsNone(self.trained(self.model({})))
+
+    def test_a_broken_accessor_falls_through_to_metadata(self):
+        m = types.SimpleNamespace(metadata={"a.context_length": 8192})
+        m._model = types.SimpleNamespace(
+            n_ctx_train=lambda: (_ for _ in ()).throw(RuntimeError("boom")))
+        self.assertEqual(self.trained(m), 8192)
+
+
 class FoldSystemTest(unittest.TestCase):
     def test_system_is_prepended_to_the_first_user_turn(self):
         out = fold_system_into_user([
