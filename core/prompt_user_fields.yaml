@@ -1,0 +1,40 @@
+# Questionnaire answers copied into the prompt, below the dietary group, as "About this user".
+#
+# Each entry is one line of that section:
+#   label: the name the model sees
+#   keys:  every name the answer may arrive under in the user profile -- this app's short
+#          name, the survey column, the questionnaire id. Matched ignoring case and spaces.
+#          A multiple-choice survey column also matches its one-hot form
+#          ("<column>_OPTION_<answer>": 1).
+#
+# To stop sending an answer, delete or comment out its entry. Answers that are missing or
+# empty are skipped, so the section only lists what the user actually answered.
+
+fields:
+  - label: Age
+    keys: [age, Age]
+  - label: Gender
+    keys: [gender, Gender]
+  - label: Country
+    keys: [country, location, "In what country do you live?"]
+  - label: Lives in
+    keys: [area, "Where do you live?"]
+  - label: Declared diet
+    keys: [diet, declared_diet, "Do you follow a specific diet? (you can select more than one option)"]
+  - label: Health conditions
+    keys: [health_conditions, declared_health_conditions,
+           "Do you have one or more of the following health conditions? (you can select more than one option)"]
+  - label: What guides their food choices
+    keys: [motivations, "What mainly guides your food choices? (max 2 answers)"]
+  - label: Where most of their food comes from
+    keys: [food_source, "Where does most of your food come from? (max 2 answers)"]
+  - label: Willing to change diet for environmental reasons
+    keys: [willing_to_change, willingness_to_change,
+           "Would you be willing to change your diet for environmental reasons?"]
+
+# Printed under the answers. Tells the model how to use them.
+instruction: >-
+  Use these answers to frame the advice: respect the declared diet and health conditions (never
+  suggest foods they exclude), and appeal to what guides their choices. If tradition, culture or
+  religion matters to them, suggest changes that fit their food traditions, but do not assume a
+  specific religion or culture they have not named. Do not stereotype by age, gender or country.

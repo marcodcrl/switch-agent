@@ -28,6 +28,8 @@ import sys
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
+from rag.personalization.user_fields import default_user_fields
+
 
 def _norm_key(value: Any) -> str:
     """Compare question keys ignoring case and runs of whitespace.
@@ -161,6 +163,9 @@ class SwitchQuestSource:
         self.max_drivers = max_drivers
         self.max_chars = max_chars
         self._index = self._build_index()
+        # The user's own answers (age, gender, country, motivations...) shown below the group.
+        # Which ones is set in core/prompt_user_fields.yaml.
+        self.user_fields = default_user_fields()
 
     # -- mapping incoming profiles to questionnaire answers -----------------
 
@@ -228,7 +233,7 @@ class SwitchQuestSource:
 
     # -- the prompt block ---------------------------------------------------
 
-    def render(self, profile: Dict[str, Any]) -> str:
+    def render(self, profile: Dict[str, Any], about_user: str = "") -> str:
         """The group block appended to the system prompt.
 
         Built from switchquest's own cluster card so the wording stays in step
@@ -239,7 +244,7 @@ class SwitchQuestSource:
         little context to spare once the retrieved passages are in, and a
         block that silently pushes them out is worse than a shorter one.
         """
-        sections = self._sections(profile)
+        sections = self._sections(profile, about_user)
         text = "\n\n".join(body for _, body in sections)
         if not self.max_chars or len(text) <= self.max_chars:
             return text
@@ -249,7 +254,7 @@ class SwitchQuestSource:
         order = [body for _, body in sections if any(body is b for _, b in kept)]
         return "\n\n".join(order)
 
-    def _sections(self, profile: Dict[str, Any]) -> List[Tuple[int, str]]:
+    def _sections(self, profile: Dict[str, Any], about_user: str = "") -> List[Tuple[int, str]]:
         """(priority, text) in reading order; priority 1 is kept longest."""
         cluster = profile["cluster"]
         card = self.service.cards.get(f"cluster_{cluster['id']}")
@@ -259,6 +264,8 @@ class SwitchQuestSource:
             header += f", probability {float(probability):.0%}"
         header += ")"
         parts: List[Tuple[int, str]] = [(1, header)]
+        if about_user:
+            parts.append((1, about_user))
 
         alternative = cluster.get("alternative")
         if alternative:
@@ -296,6 +303,11 @@ class SwitchQuestSource:
 
         return parts
 
+    def about_user(self, user_profile: Dict[str, Any]) -> str:
+        """The user's own answers listed in core/prompt_user_fields.yaml, as prompt text."""
+        fields = getattr(self, "user_fields", None) or default_user_fields()
+        return fields.render(user_profile)
+
     # -- the entry point ----------------------------------------------------
 
     def enrich(self, user_profile: Dict[str, Any], user_id: Optional[str] = None) -> ClusterContext:
@@ -327,7 +339,7 @@ class SwitchQuestSource:
         card = self.service.cards.get(f"cluster_{cluster['id']}") or {}
         return ClusterContext(
             ok=True,
-            context=self.render(profile),
+            context=self.render(profile, self.about_user(user_profile)),
             cluster=int(cluster["id"]),
             cluster_name=cluster.get("name"),
             cluster_description=card.get("notes") or cluster.get("name"),

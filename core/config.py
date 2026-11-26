@@ -126,11 +126,12 @@ PERSONALIZATION_INCLUDE_LEVERS = True
 # How many SHAP drivers ("answers that place them in this group") to show.
 PERSONALIZATION_MAX_DRIVERS = 3
 
-# Cap on the group block, in characters. The full block runs to ~1,900 chars
-# (~475 tokens); with LLM_CTX_SIZE at 2048 and three retrieved passages that
-# leaves very little room, so the least important sections are dropped until
-# it fits. 0 disables the cap.
-PERSONALIZATION_MAX_CHARS = 1200
+# Cap on the group block, in characters. The full block -- group, the user's own
+# answers (core/prompt_user_fields.yaml), group card, levers, emission index and
+# drivers -- runs to ~2,300 chars (~600 tokens). With LLM_CTX_SIZE at 8192 that fits
+# beside the retrieved passages and the reply budget, so the cap only trims an
+# unusually long block; the least important sections are dropped first. 0 disables it.
+PERSONALIZATION_MAX_CHARS = 2600
 
 # ---------------- Tool-using agents (pandas code agent + planner) ----------------
 # Fixed dataset(s) the pandas agent is allowed to query. Drop .csv files here.
