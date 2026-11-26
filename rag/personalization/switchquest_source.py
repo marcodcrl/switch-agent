@@ -28,6 +28,7 @@ import sys
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
+from rag.personalization.reference_diet import default_reference_diet
 from rag.personalization.user_fields import default_user_fields
 
 
@@ -166,6 +167,8 @@ class SwitchQuestSource:
         # The user's own answers (age, gender, country, motivations...) shown below the group.
         # Which ones is set in core/prompt_user_fields.yaml.
         self.user_fields = default_user_fields()
+        # The SWITCH reference diet, adapted to the user's age and gender (core/reference_diets.yaml).
+        self.reference_diet = default_reference_diet()
 
     # -- mapping incoming profiles to questionnaire answers -----------------
 
@@ -233,7 +236,7 @@ class SwitchQuestSource:
 
     # -- the prompt block ---------------------------------------------------
 
-    def render(self, profile: Dict[str, Any], about_user: str = "") -> str:
+    def render(self, profile: Dict[str, Any], about_user: str = "", reference: str = "") -> str:
         """The group block appended to the system prompt.
 
         Built from switchquest's own cluster card so the wording stays in step
@@ -244,7 +247,7 @@ class SwitchQuestSource:
         little context to spare once the retrieved passages are in, and a
         block that silently pushes them out is worse than a shorter one.
         """
-        sections = self._sections(profile, about_user)
+        sections = self._sections(profile, about_user, reference)
         text = "\n\n".join(body for _, body in sections)
         if not self.max_chars or len(text) <= self.max_chars:
             return text
@@ -254,7 +257,8 @@ class SwitchQuestSource:
         order = [body for _, body in sections if any(body is b for _, b in kept)]
         return "\n\n".join(order)
 
-    def _sections(self, profile: Dict[str, Any], about_user: str = "") -> List[Tuple[int, str]]:
+    def _sections(self, profile: Dict[str, Any], about_user: str = "",
+                  reference: str = "") -> List[Tuple[int, str]]:
         """(priority, text) in reading order; priority 1 is kept longest."""
         cluster = profile["cluster"]
         card = self.service.cards.get(f"cluster_{cluster['id']}")
@@ -266,6 +270,8 @@ class SwitchQuestSource:
         parts: List[Tuple[int, str]] = [(1, header)]
         if about_user:
             parts.append((1, about_user))
+        if reference:
+            parts.append((2, reference))
 
         alternative = cluster.get("alternative")
         if alternative:
@@ -308,6 +314,11 @@ class SwitchQuestSource:
         fields = getattr(self, "user_fields", None) or default_user_fields()
         return fields.render(user_profile)
 
+    def reference_text(self, user_profile: Dict[str, Any]) -> str:
+        """The SWITCH reference diet with the adaptations matching the user (core/reference_diets.yaml)."""
+        diet = getattr(self, "reference_diet", None) or default_reference_diet()
+        return diet.render(user_profile)
+
     # -- the entry point ----------------------------------------------------
 
     def enrich(self, user_profile: Dict[str, Any], user_id: Optional[str] = None) -> ClusterContext:
@@ -339,7 +350,7 @@ class SwitchQuestSource:
         card = self.service.cards.get(f"cluster_{cluster['id']}") or {}
         return ClusterContext(
             ok=True,
-            context=self.render(profile, self.about_user(user_profile)),
+            context=self.render(profile, self.about_user(user_profile), self.reference_text(user_profile)),
             cluster=int(cluster["id"]),
             cluster_name=cluster.get("name"),
             cluster_description=card.get("notes") or cluster.get("name"),

@@ -1,0 +1,81 @@
+# Reference diet shown in the prompt, below "About this user".
+#
+# Sources:
+#   SWITCH D3.3  A regionally adapted portfolio of diets ... for the general populations (June 2024)
+#   SWITCH D3.4  A regionally adapted portfolio of diets ... for children, elderly and women of fertile age
+#
+# How it works
+#   1. `targets` (the SWITCH diet, D3.3) are always shown.
+#   2. Each entry of `adaptations` (D3.4) is added when its `when` rules match the user's answers.
+#      All rules of one entry must match. Rules:
+#        age:    {min: <years>, max: <years>}   -- works with a number ("34") or a survey band
+#                                                 ("25-34", "<18", "65+"): a band matches if it
+#                                                 overlaps the range
+#        gender: [values]                       -- any of these answers, ignoring case
+#      If the user did not answer a question a rule needs, that entry is skipped.
+#   3. `other_references` and `instruction` are always shown.
+#
+# To change a target or an adaptation, edit the text. To stop showing one, delete or comment it.
+
+# Which answers the rules read, and the names they may arrive under (as in prompt_user_fields.yaml).
+fields:
+  - label: age
+    keys: [age, Age]
+  - label: gender
+    keys: [gender, Gender]
+
+title: "Reference diet: the SWITCH diet for the general population (SWITCH D3.3)"
+
+targets:
+  - "Vegetables: 300-400 g a day (potatoes and legumes not counted)"
+  - "Fruit: 200-400 g a day, berries included"
+  - "Legumes: more than 150 g a week, dry weight (beans, lentils, peas)"
+  - "Nuts and seeds: 30 g a day, unsalted"
+  - "Wholegrains: more than 90 g a day, as the preferred cereal"
+  - "Milk and dairy: 2-3 servings a day (350-500 g low-fat); limit hard cheese"
+  - "Red meat: 100-200 g a week; white meat: 200-300 g a week"
+  - "Fish and seafood: more than 450 g a week, of which at least 300 g fatty fish"
+  - "Eggs: up to 7 a week"
+  - "Fats: 25-30 g a day of non-tropical vegetable oil; under 10 g of butter or tropical oils"
+  - "Added sugar: under 50 g a day; sugary drinks under 3 glasses a week"
+  - "Salt: under 5 g a day, iodised"
+
+adaptations:
+  - name: "Children and adolescents, 2-18 years (SWITCH D3.4)"
+    when:
+      age: {min: 2, max: 18}
+    advice:
+      - "One extra portion of milk or dairy a day, for calcium"
+      - "Amounts of all food groups follow energy needs"
+      - "Avoid fish high in heavy metals (mackerel, tuna, swordfish, shark, tilefish)"
+
+  - name: "Adolescent girls (SWITCH D3.4)"
+    when:
+      age: {min: 10, max: 18}
+      gender: [female, woman, f]
+    advice:
+      - "One extra portion of red meat a week, or iron supplementation, for the higher iron need"
+
+  - name: "Healthy elderly, over 70 years (SWITCH D3.4)"
+    when:
+      age: {min: 70}
+    advice:
+      - "One extra portion of milk or dairy a day, for protein, calcium and vitamin B12"
+      - "One extra portion of fatty fish a week; vitamin D supplementation may be considered"
+      - "Vegetables, legumes and wholegrains can be slightly reduced with chewing difficulties or low energy needs"
+
+  - name: "Women of fertile age (SWITCH D3.4)"
+    when:
+      age: {min: 15, max: 49}
+      gender: [female, woman, f]
+    advice:
+      - "With heavy menstrual bleeding, iron supplementation may be considered after medical evaluation"
+      - "Only if she says she is pregnant or breastfeeding: one extra portion of milk or dairy a day, one extra portion of red meat and of fish a week, iodised salt, avoid fish high in heavy metals; iron and folate supplements may be needed (refer to her doctor)"
+
+other_references:
+  - "EAT-Lancet planetary health diet: up to about two servings of red meat a week, and vegetables, fruit and wholegrains every day (Willett et al., 2019; Rockstrom et al., 2025)"
+
+instruction: >-
+  Compare the user's habits with this reference diet and suggest the changes that bring them closer
+  to it, starting with those that also cut emissions most. Treat the targets as guidance, not
+  prescriptions; for supplements, pregnancy or medical conditions, refer to a health professional.

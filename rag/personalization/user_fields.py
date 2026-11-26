@@ -40,10 +40,12 @@ def _truthy(value: Any) -> bool:
 
 
 class UserFields:
-    def __init__(self, path: str = DEFAULT_PATH):
+    def __init__(self, path: str = DEFAULT_PATH, spec: Optional[Dict[str, Any]] = None):
+        """Read the fields from `path`, or from `spec` (same structure) when given."""
         self.path = path
-        with open(path, encoding="utf-8") as f:
-            spec = yaml.safe_load(f) or {}
+        if spec is None:
+            with open(path, encoding="utf-8") as f:
+                spec = yaml.safe_load(f) or {}
         self.fields: List[Tuple[str, List[str]]] = [
             (f["label"], [_norm(k) for k in f.get("keys", [])]) for f in spec.get("fields") or []
         ]
