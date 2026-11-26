@@ -60,11 +60,12 @@ from core.config import (
     RERANK_TOP_N,
     RERANKER_MODEL,
 )
+from app.json_safe import SafeJSONResponse
 from llm.loader import LocalLLM
 from rag.agent import DEFAULT_ANSWER_TOP_K, EnhancedRAGAgent
 from rag.retriever import get_corpus_size, retrieve_context
 
-app = FastAPI()
+app = FastAPI(default_response_class=SafeJSONResponse)
 
 app.add_middleware(
     CORSMiddleware,
