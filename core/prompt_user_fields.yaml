@@ -19,6 +19,30 @@ fields:
     keys: [country, location, "In what country do you live?"]
   - label: Lives in
     keys: [area, "Where do you live?"]
+  # What they eat (the food-frequency questions), so advice starts from their real habits
+  - label: Red meat
+    keys: [red_meat, "How often do you eat red meat (beef, lamb, pork)?"]
+  - label: White meat
+    keys: [white_meat, "How often do you eat white meat (poultry, duck, goose)?"]
+  - label: Fish and seafood
+    keys: [fish, "How often do you eat fish or other seafood products?"]
+  - label: Dairy
+    keys: [dairy, "How often do you eat cheese and other dairy products (such as milk, yogurt, or other fermented products)?"]
+  - label: Wholegrain products
+    keys: [wholegrain, "Do you usually eat whole products (such as wholemeal bread, pasta, or brown rice)? If yes, how often?"]
+  - label: Legumes
+    keys: [legumes, "How often do you eat legumes?"]
+  - label: Fruit
+    keys: [fruit, "How often do you eat fruits?"]
+  - label: Vegetables
+    keys: [vegetables, "How often do you eat vegetables?"]
+  - label: Ultra-processed foods
+    keys: [ultra_processed, "How often do you consume ultra processed foods (snacks, ready meals, sugary drinks, etc.)?"]
+  - label: Chooses local or seasonal products
+    keys: [local_seasonal, "How often do you choose local or seasonal products?"]
+  - label: Main cooking fat
+    keys: [cooking_fat, "What is the main type of fat or oil you use for cooking or seasoning?"]
+  # Diet, health and motivations
   - label: Declared diet
     keys: [diet, declared_diet, "Do you follow a specific diet? (you can select more than one option)"]
   - label: Health conditions
@@ -34,7 +58,10 @@ fields:
 
 # Printed under the answers. Tells the model how to use them.
 instruction: >-
-  Use these answers to frame the advice: respect the declared diet and health conditions (never
-  suggest foods they exclude), and appeal to what guides their choices. If tradition, culture or
+  Use these answers to frame the advice: start from what they actually eat (do not suggest reducing
+  a food they never or rarely eat), respect the declared diet and health conditions (never suggest
+  foods they exclude), and appeal to what guides their choices. If they report an eating disorder,
+  do not suggest cutting, restricting or reducing foods, portions or calories: suggest only adding
+  variety, and recommend speaking with a health professional. If tradition, culture or
   religion matters to them, suggest changes that fit their food traditions, but do not assume a
   specific religion or culture they have not named. Do not stereotype by age, gender or country.

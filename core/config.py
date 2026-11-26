@@ -127,12 +127,13 @@ PERSONALIZATION_INCLUDE_LEVERS = True
 PERSONALIZATION_MAX_DRIVERS = 3
 
 # Cap on the group block, in characters. The full block -- group, the user's own
-# answers (core/prompt_user_fields.yaml), the SWITCH reference diet
-# (core/reference_diets.yaml), group card, levers, emission index and drivers --
-# runs to ~3,700 chars (~950 tokens). With LLM_CTX_SIZE at 8192 that fits beside
-# the retrieved passages and the reply budget, so the cap only trims an unusually
-# long block; the least important sections are dropped first. 0 disables it.
-PERSONALIZATION_MAX_CHARS = 4500
+# answers including what they eat (core/prompt_user_fields.yaml), the SWITCH
+# reference diet (core/reference_diets.yaml), group card, levers, emission index
+# and drivers -- runs to ~4,000-5,000 chars (~1,200 tokens). With LLM_CTX_SIZE at
+# 8192 that fits beside the retrieved passages and the reply budget, so the cap
+# only trims an unusually long block; the least important sections are dropped
+# first. 0 disables it.
+PERSONALIZATION_MAX_CHARS = 6000
 
 # ---------------- Tool-using agents (pandas code agent + planner) ----------------
 # Fixed dataset(s) the pandas agent is allowed to query. Drop .csv files here.

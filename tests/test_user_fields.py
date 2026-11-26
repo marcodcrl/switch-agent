@@ -50,3 +50,21 @@ def test_unanswered_and_unlisted_answers_are_left_out(tmp_path):
     text = uf.render({"age": "", "gender": "Female", "income": "high"})
     assert text.splitlines() == ["About this user (their own answers):", "- Gender: Female", "Frame the advice."]
     assert uf.render({"income": "high"}) == ""
+
+
+def test_long_multiple_choice_answers_are_not_cut(tmp_path):
+    uf = _fields(tmp_path, """
+        fields:
+          - {label: Health conditions, keys: [health_conditions]}
+        """)
+    conditions = ["Diabetes (type 1 or 2)", "Overweight / Obesity", "Gastrointestinal disorders", "Hypertension",
+                  "Eating disorders", "Celiac disease or gluten sensitivity", "Lactose intolerance", "High cholesterol"]
+    text = dict(uf.extract({"health_conditions": conditions}))["Health conditions"]
+    assert text.endswith("Lactose intolerance, High cholesterol")
+
+
+def test_default_config_sends_food_answers_and_eating_disorder_rule():
+    uf = default_user_fields()
+    got = dict(uf.extract({"How often do you eat red meat (beef, lamb, pork)?": "Never", "vegetables": "Almost every day"}))
+    assert got["Red meat"] == "Never" and got["Vegetables"] == "Almost every day"
+    assert "eating disorder" in uf.instruction

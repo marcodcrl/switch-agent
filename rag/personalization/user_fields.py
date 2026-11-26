@@ -13,7 +13,7 @@ import yaml
 DEFAULT_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
                             "core", "prompt_user_fields.yaml")
 OPTION_SEP = "_OPTION_"
-MAX_VALUE_CHARS = 150
+MAX_VALUE_CHARS = 600   # long enough for every option of a multiple-choice question
 
 
 def _norm(value: Any) -> str:

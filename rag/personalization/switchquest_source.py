@@ -289,12 +289,11 @@ class SwitchQuestSource:
                 parts.append((1, f"How to talk to this group: {notes}"))
             parts.append((5, "Typical of this group:\n" + self.service.prompts.render_card(card)))
             if self.include_levers:
-                # render_levers is a staticmethod on PromptBuilder; reaching it
-                # through the service keeps this module free of a second import
-                # of switchquest internals.
-                levers = self.service.prompts.render_levers(card)
-                if levers and "no scenario" not in levers:
-                    parts.append((2, "Changes that would cut this group's food emissions most:\n" + levers))
+                cut, cost = self._render_levers(card)
+                if cut:
+                    parts.append((2, "Changes that would cut this group's food emissions most:\n" + cut))
+                if cost:
+                    parts.append((3, "Changes with a small climate cost, worth making for health:\n" + cost))
 
         rdei = (profile.get("rdei") or {}).get("point")
         if rdei is not None:
@@ -318,6 +317,34 @@ class SwitchQuestSource:
         """The SWITCH reference diet with the adaptations matching the user (core/reference_diets.yaml)."""
         diet = getattr(self, "reference_diet", None) or default_reference_diet()
         return diet.render(user_profile)
+
+    def _render_levers(self, card: Dict[str, Any]) -> Tuple[str, str]:
+        """(levers that cut emissions, levers that raise them), as prompt lines.
+
+        A scenario can raise emissions -- e.g. eating more fruit and vegetables -- and must
+        not be listed under "cut". Cards without a `levers` list fall back to switchquest's
+        own rendering.
+        """
+        levers = card.get("levers")
+        if not isinstance(levers, list):
+            text = self.service.prompts.render_levers(card)
+            return ("" if not text or "no scenario" in text else text), ""
+
+        def pct(x: float, ref: float) -> str:
+            return f"{x:+.0f}%" if abs(ref) >= 5 else f"{x:+.1f}%"
+
+        def line(lv: Dict[str, Any]) -> str:
+            e = float(lv["effect_pct"])
+            text = f"- {lv['label']}: {pct(e, e)} of the cluster's estimated emissions"
+            interval = lv.get("interval_5_95")
+            if interval:
+                text += f" (5-95%: {pct(float(interval[0]), e)} to {pct(float(interval[1]), e)})"
+            return text
+
+        shown = [lv for lv in levers if abs(float(lv.get("effect_pct", 0))) >= 0.5]
+        cut = [line(lv) for lv in shown if float(lv["effect_pct"]) < 0]
+        cost = [line(lv) for lv in shown if float(lv["effect_pct"]) > 0]
+        return "\n".join(cut), "\n".join(cost)
 
     # -- the entry point ----------------------------------------------------
 

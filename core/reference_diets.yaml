@@ -77,5 +77,6 @@ other_references:
 
 instruction: >-
   Compare the user's habits with this reference diet and suggest the changes that bring them closer
-  to it, starting with those that also cut emissions most. Treat the targets as guidance, not
+  to it, starting with those that also cut emissions most (but if they report an eating disorder,
+  suggest only additions, never reductions). Treat the targets as guidance, not
   prescriptions; for supplements, pregnancy or medical conditions, refer to a health professional.
